@@ -1,0 +1,76 @@
+{
+  "name": "kinexis-crm",
+  "version": "1.0.0",
+  "description": "Kinexis Digital outreach CRM for Windows with a local API for Grok",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:core": "node build/build-core.mjs",
+    "test": "node test/api.test.js",
+    "dist:win": "node build/build-core.mjs && electron-builder --win"
+  },
+  "keywords": [],
+  "author": "Kinexis Digital",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "acorn": "^8.19.2",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1"
+  },
+  "productName": "Kinexis CRM",
+  "private": true,
+  "build": {
+    "appId": "com.kinexisdigital.crm",
+    "productName": "Kinexis CRM",
+    "copyright": "Kinexis Digital",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "server/**/*",
+      "renderer/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Kinexis CRM",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Kinexis-CRM-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Kinexis-CRM-Portable-${version}.${ext}"
+    }
+  }
+}
