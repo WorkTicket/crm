@@ -14,3 +14,7 @@ API: http://127.0.0.1:4821  |  Inbox: Documents\Kinexis CRM\Grok\inbox
 
 ## Layout
 main.js, preload.js (Electron) | server/ (local API, store, inbox) | renderer/ (UI) | build/ (generators, icon)
+
+## Get the Windows installer without installing Node
+Open the repo's **Actions** tab, pick the latest "Build Windows app" run, and download the
+**Kinexis-CRM-Windows** artifact (Setup and Portable .exe). Tag a release (`git tag v1.0.0 && git push --tags`) to publish them under Releases.
