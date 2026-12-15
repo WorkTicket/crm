@@ -6,7 +6,7 @@
 @font-face{font-family:"Inter";src:url(/fonts/inter.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 @font-face{font-family:"Space Grotesk";src:url(/fonts/space-grotesk.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}</style>
 <title>Kinexis CRM</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23ff6b1a%27/%3E%3Cpath d=%27M11 8v16M11 16.5l9.5-8.5M14 14.4L21.5 24%27 stroke=%27%23031b4e%27 stroke-width=%273%27 stroke-linecap=%27round%27 fill=%27none%27/%3E%3C/svg%3E">
+<link rel="icon" href="/img/mark.png">
 <style>
 /* Layout: navy sidebar + content column on desktop; top bar + bottom tabs on phones.
    Brand navy #031b4e from kinexisdigital.com; orange is a working accent until brand colors are confirmed. */
@@ -354,12 +354,118 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;font-size:
 }
 </style>
 
+<style id="kx-skin">
+/* Kinexis brand skin. Blue and orange are sampled from the logo. */
+:root{
+  --kx-blue:#0863eb; --kx-blue-dk:#064fc0; --kx-orange:#ec7112; --kx-orange-dk:#c95d08; --kx-navy:#031b4e; --kx-fb:#1877f2;
+  --bg:#edf1f9; --brand-soft:#e3edff; --focus:#0863eb;
+  --btn-bg:#0863eb; --btn-hover:#064fc0; --btn-ink:#fff;
+  --accent:#ec7112; --accent-soft:#fff0e2;
+  --side-bg:#050d26; --side-line:#122253; --side-active:#0863eb;
+  --radius:16px;
+  --shadow:0 1px 2px rgba(3,27,78,.06),0 10px 28px rgba(3,27,78,.07);
+}
+body{font-size:14.5px}
+
+/* sidebar */
+@media (min-width:901px){.app{grid-template-columns:256px minmax(0,1fr)}}
+.side{background:linear-gradient(180deg,#071a47 0%,#050d26 62%);border-right:1px solid #0f1f4d;gap:18px;padding-top:22px;width:auto}
+.brand-logo{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:2px 2px 14px;border-bottom:1px solid var(--side-line)}
+.brand-logo img{display:block;width:100%;max-width:196px;height:auto;filter:drop-shadow(0 2px 8px rgba(8,99,235,.35))}
+.brand-tag{font:700 10.5px/1 var(--font-body);letter-spacing:.22em;text-transform:uppercase;color:var(--kx-orange);padding-left:4px}
+.nav{gap:4px}
+.nav a{padding:11px 13px;border-radius:12px;font-size:14.5px;font-weight:600;color:#c9d6f5}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a[aria-current="page"]{background:linear-gradient(90deg,#0863eb,#1a74ff);color:#fff;box-shadow:inset 4px 0 0 var(--kx-orange),0 6px 16px rgba(8,99,235,.35)}
+.nav .badge{background:var(--kx-orange);color:#fff}
+.side-goal{background:linear-gradient(135deg,#0c2a70,#0a1d52);border:1px solid #1a3a8a;border-radius:14px}
+.side-goal .bar i{background:var(--kx-orange)}
+.topbar{background:#050d26}
+.brand-top img{display:block;height:34px;width:auto}
+
+/* headings */
+.page-head h1{font-size:30px;font-weight:700;letter-spacing:-.02em;text-transform:none}
+.page-head h1::after{content:"";display:block;width:44px;height:5px;border-radius:5px;margin-top:9px;background:linear-gradient(90deg,var(--kx-blue) 0 62%,var(--kx-orange) 62%)}
+
+/* buttons */
+.btn{border-radius:11px;font-weight:600}
+.btn.primary{background:linear-gradient(180deg,#1a74ff,#0863eb);border-color:#0652c4;color:#fff;box-shadow:0 2px 0 #054aae,0 8px 18px rgba(8,99,235,.25)}
+.btn.primary:hover{background:linear-gradient(180deg,#2a7fff,#0a68f5)}
+.page-head .btn.primary,.fab.primary{background:linear-gradient(180deg,#ff8a2b,#ec7112);border-color:#c95d08;box-shadow:0 2px 0 #b35206,0 8px 18px rgba(236,113,18,.3)}
+.page-head .btn.primary:hover{background:linear-gradient(180deg,#ff9a45,#f27a1c)}
+.btn.sm{border-radius:9px}
+
+/* facebook link buttons */
+.fb-btn{display:inline-flex;align-items:center;gap:6px;background:var(--kx-fb);color:#fff;border:0;border-radius:10px;padding:8px 14px;font:600 13.5px/1 var(--font-body);text-decoration:none;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 #0f5ac8}
+.fb-btn:hover{background:#2a86ff}
+.fb-btn.sm{padding:6px 11px;font-size:12.5px;border-radius:9px}
+.fb-btn.off{background:transparent;color:var(--ink-2);border:1px dashed var(--line-strong);box-shadow:none}
+.fb-btn.off:hover{background:var(--brand-soft);color:var(--kx-blue);border-color:var(--kx-blue)}
+.fb-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.item .acts{align-items:center}
+
+/* cards and panels */
+.panel{border-radius:var(--radius);box-shadow:var(--shadow);border-color:#dbe3f3;padding:20px}
+.panel-h h2{font-size:17px;display:flex;align-items:center;gap:9px}
+.panel-h h2::before{content:"";width:6px;height:18px;border-radius:3px;background:linear-gradient(180deg,var(--kx-blue),var(--kx-orange))}
+.item{padding:14px 8px;border-radius:10px}
+.item:hover{background:var(--surface-2)}
+.goal{background:linear-gradient(135deg,#031b4e 0%,#0b3ea8 65%,#0863eb 100%);border:0;color:#fff}
+.goal .eyebrow,.goal .muted{color:#c9d9ff}
+.goal .goal-num{color:#fff;font-size:54px}
+.goal .goal-num span{color:#9fb8f2}
+.goal .bar{background:rgba(255,255,255,.2);height:12px}
+.goal .bar i{background:linear-gradient(90deg,#ffb06a,var(--kx-orange))}
+.tile{border-radius:14px;box-shadow:var(--shadow);border:1px solid #dbe3f3;border-top:5px solid var(--kx-blue);padding:14px 16px}
+.tile:nth-child(2){border-top-color:var(--kx-orange)}
+.tile:nth-child(3){border-top-color:#14a05a}
+.tile b{font-size:34px}
+.tile span{font-size:13px;font-weight:600}
+.week>div{border-radius:12px}
+.week b{color:var(--kx-blue)}
+
+/* pipeline */
+.col{border-radius:16px;background:#e6ecf8;border:1px solid #d6dff2;border-top:5px solid var(--sc,var(--line))}
+.card{border-radius:13px;box-shadow:0 1px 2px rgba(3,27,78,.08);transition:transform .12s,box-shadow .12s;border-color:#dbe3f3}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+
+/* leads table */
+.ltable{border-radius:var(--radius);box-shadow:var(--shadow);border-color:#dbe3f3}
+.lhead,.lrow{grid-template-columns:minmax(170px,2fr) minmax(130px,1.4fr) 64px 108px 52px 84px 96px}
+.lhead{background:#f1f5fd;color:var(--kx-navy);position:relative;padding-right:132px}
+.lhead::after{content:"Facebook";position:absolute;right:34px;top:50%;transform:translateY(-50%)}
+.lwrap{position:relative;border-top:1px solid var(--line)}
+.lwrap .lrow{border-top:0;padding-right:132px}
+.lwrap:hover{background:var(--brand-soft)}
+.lwrap .lrow:hover{background:transparent}
+.lrow-fb{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
+.filters select,.filters input{border-radius:11px}
+
+/* drawer facebook row */
+.kv dd .fb-btn{margin:0}
+
+@media (max-width:900px){
+  .lhead{display:none}
+  .lwrap .lrow{padding-right:14px}
+  .lrow-fb{position:static;transform:none;padding:0 14px 12px}
+  .goal .goal-num{font-size:44px}
+}
+
+/* dark mode */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --btn-bg:#3d86ff; --btn-hover:#6aa2ff; --btn-ink:#04112e; --brand-soft:#0f2350;
+}
+:root:not([data-theme="light"]) .col{background:#0b1a3d;border-color:#18294f}
+:root:not([data-theme="light"]) .lhead{background:#0e1c3e;color:#cdd8f5}
+:root:not([data-theme="light"]) .panel,:root:not([data-theme="light"]) .tile,:root:not([data-theme="light"]) .ltable,:root:not([data-theme="light"]) .card{border-color:#18294f}
+}
+:root[data-theme="dark"] .col{background:#0b1a3d;border-color:#18294f}
+:root[data-theme="dark"] .lhead{background:#0e1c3e;color:#cdd8f5}
+
+</style>
 <div class="app">
   <aside class="side" aria-label="Main">
-    <a class="brand" href="https://www.kinexisdigital.com" target="_blank" rel="noopener">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ff6b1a"/><path d="M11 8v16M11 16.5l9.5-8.5M14 14.4L21.5 24" stroke="#031b4e" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
-      <div><b>Kinexis Digital</b><span>Outreach CRM</span></div>
-    </a>
+    <a class="brand brand-logo" href="https://www.kinexisdigital.com" target="_blank" rel="noopener" aria-label="Kinexis Digital"><img src="/img/logo.png" alt="Kinexis" width="196"><span class="brand-tag">Outreach CRM</span></a>
     <nav class="nav" id="sideNav" aria-label="Sections"></nav>
     <div class="side-foot">
       <div class="side-goal" id="sideGoal"></div>
@@ -370,7 +476,7 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;font-size:
   </aside>
   <div style="min-width:0">
     <header class="topbar">
-      <a class="brand" href="#today"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ff6b1a"/><path d="M11 8v16M11 16.5l9.5-8.5M14 14.4L21.5 24" stroke="#031b4e" stroke-width="3" stroke-linecap="round" fill="none"/></svg><div><b>Kinexis Digital</b><span>Outreach CRM</span></div></a>
+      <a class="brand brand-top" href="#today" aria-label="Kinexis CRM"><img src="/img/logo.png" alt="Kinexis" height="34"></a>
       <button class="iconbtn" data-act="settings" type="button" aria-label="Settings" id="topSettings"></button>
     </header>
     <main class="main"><div class="wrap" id="view" aria-live="polite"></div></main>
@@ -545,6 +651,16 @@ function allLeads(){return Array.from(state.leads.values());}
 function hasExamples(){var f=false;state.leads.forEach(function(l){if(l.example)f=true;});if(!f)state.scripts.forEach(function(s){if(s.example)f=true;});return f;}
 
 /* ---------- small renderers ---------- */
+
+IC.ext='<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>';
+function fbHref(l){var u=String((l&&l.fbUrl)||'').trim();if(!u)return '';
+  if(/^https?:\/\//i.test(u)){return 'https://'+u.replace(/^https?:\/\//i,'');}
+  if(/^(www\.|m\.|web\.)?(facebook\.com|fb\.com|fb\.me|m\.me|messenger\.com)(\/|$)/i.test(u))return 'https://'+u.replace(/^\/+/,'');
+  return '';}
+function fbBtn(l,mode){var h=fbHref(l),sm=(mode==='card'||mode==='row')?' sm':'';
+  if(h)return '<a class="fb-btn'+sm+'" href="'+esc(h)+'" target="_blank" rel="noopener noreferrer" data-act="fb-open" data-id="'+esc(l.id)+'" title="Open on Facebook (copies your script)">'+ic('ext',14)+'Facebook</a>';
+  if(l.channel!=='text')return '<button class="fb-btn off'+sm+'" type="button" data-act="edit-lead" data-id="'+esc(l.id)+'">'+ic('plus',14)+(sm?'Add link':'Add Facebook link')+'</button>';
+  return '';}
 function chip(s){return `<span class="chip st-${s}">${esc(SLABEL[s]||s)}</span>`;}
 function chB(c){return `<span class="ch ${c==='text'?'text':''}">${c==='text'?'SMS':'FB DM'}</span>`;}
 function loc(l){return [l.trade,l.city].filter(Boolean).join(' · ');}
@@ -567,9 +683,9 @@ function viewToday(){
   var wSent=countEv('sent',wk),wRep=countEv('reply',wk),wPre=countEv('preview',wk)+L.filter(function(l){return l.previewAt&&new Date(l.previewAt).getTime()>=wk;}).length*0,wWon=L.filter(function(l){return l.wonAt&&new Date(l.wonAt).getTime()>=wk;}).length;
   wPre=L.filter(function(l){return l.previewAt&&new Date(l.previewAt).getTime()>=wk;}).length;
   var dueRows=due.map(function(l){return `<div class="item"><button class="who" type="button" data-act="open-lead" data-id="${esc(l.id)}"><strong>${esc(l.business)}</strong><span class="meta">${chB(l.channel)}<span>${esc(loc(l)||'No trade set')}</span>${dueChip(l)}<span class="dim">Message ${l.touches||0} sent</span></span></button>
-    <div class="acts"><button class="btn primary sm" type="button" data-act="send" data-id="${esc(l.id)}">${ic('send',14)}Sent</button>${l.stage==='contacted'?`<button class="btn sm" type="button" data-act="reply" data-id="${esc(l.id)}">${ic('reply',14)}Replied</button>`:''}<button class="btn sm ghost" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="2">+2 days</button></div></div>`;}).join('');
+    <div class="acts">${fbBtn(l,'row')}<button class="btn primary sm" type="button" data-act="send" data-id="${esc(l.id)}">${ic('send',14)}Sent</button>${l.stage==='contacted'?`<button class="btn sm" type="button" data-act="reply" data-id="${esc(l.id)}">${ic('reply',14)}Replied</button>`:''}<button class="btn sm ghost" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="2">+2 days</button></div></div>`;}).join('');
   var actRows=active.map(function(l){return `<div class="item"><button class="who" type="button" data-act="open-lead" data-id="${esc(l.id)}"><strong>${esc(l.business)}</strong><span class="meta">${chip(l.stage)}${chB(l.channel)}<span>${esc(loc(l))}</span><span class="dim">Last activity ${ago(new Date(lastAct(l)).toISOString())}</span></span></button>
-    <div class="acts"><button class="btn sm" type="button" data-act="send" data-id="${esc(l.id)}">${ic('send',14)}Sent message</button><button class="btn sm primary" type="button" data-act="adv" data-id="${esc(l.id)}">${esc(ADV[l.stage]||'Next')}</button></div></div>`;}).join('');
+    <div class="acts">${fbBtn(l,'row')}<button class="btn sm" type="button" data-act="send" data-id="${esc(l.id)}">${ic('send',14)}Sent message</button><button class="btn sm primary" type="button" data-act="adv" data-id="${esc(l.id)}">${esc(ADV[l.stage]||'Next')}</button></div></div>`;}).join('');
   return `${head('Today',new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),outBtn()+'<button class="btn" type="button" data-act="add-lead">'+ic('plus')+'Add lead</button>')}
   <div class="top-grid">
     <section class="panel goal"><p class="eyebrow">Messages sent today</p>
@@ -596,7 +712,7 @@ function viewPipeline(){
     var cards=arr.map(function(l){
       var d=dueInfo(l),showDue=isDue(l);
       return `<div class="card" draggable="true" data-id="${esc(l.id)}"><div class="c-who">${avatar(l,28)}<button class="nm" type="button" data-act="open-lead" data-id="${esc(l.id)}">${esc(l.business)}</button></div>
-      <div class="row">${chB(l.channel)}<span>${esc(loc(l)||'')}</span></div>
+      <div class="row">${chB(l.channel)}<span>${esc(loc(l)||'')}</span></div>${l.channel!=='text'?'<div class="row">'+fbBtn(l,'card')+'</div>':''}
       <div class="row"><span>${l.touches?l.touches+' sent · ':''}${ago(new Date(lastAct(l)).toISOString())}</span>${showDue?dueChip(l):''}</div>
       ${ADV[l.stage]?`<button class="btn sm" type="button" data-act="adv" data-id="${esc(l.id)}">${esc(ADV[l.stage])} ${ic('check',14)}</button>`:''}</div>`;}).join('');
     var mrr=s.id==='won'?arr.reduce(function(a,l){return a+(l.value||state.settings.price);},0):0;
@@ -638,12 +754,12 @@ function leadsBody(){
   body.innerHTML=arr.map(function(l){
     var d=dueInfo(l),dueTxt=(l.stage==='won'||l.stage==='lost')?'':(d?d.t:'');
     var meta=[loc(l),l.channel==='text'?'SMS':'FB DM',l.touches?l.touches+' sent':'',l.touches?'last '+ago(new Date(lastAct(l)).toISOString()):'',dueTxt].filter(Boolean).join(' · ');
-    return `<button class="lrow" type="button" data-act="open-lead" data-id="${esc(l.id)}">
+    return `<div class="lwrap"><button class="lrow" type="button" data-act="open-lead" data-id="${esc(l.id)}">
     <span class="c-who">${avatar(l,32)}<span class="c-name"><strong>${esc(l.business)}</strong><span>${esc(l.contact||'')}</span></span></span>
     <span class="c-d">${esc(loc(l)||'—')}</span><span class="c-d">${chB(l.channel)}</span><span>${chip(l.stage)}</span>
     <span class="c-d tnum">${l.touches||0}</span><span class="c-d">${l.touches?ago(new Date(lastAct(l)).toISOString()):'—'}</span>
     <span class="c-d">${dueTxt?`<span class="chip ${d&&d.c?d.c:'st-queued'}">${dueTxt}</span>`:'—'}</span>
-    <span class="c-meta">${esc(meta)}</span></button>`;}).join('');
+    <span class="c-meta">${esc(meta)}</span></button><span class="lrow-fb">${fbBtn(l,'row')}</span></div>`;}).join('');
 }
 
 /* ---------- insights ---------- */
@@ -825,11 +941,11 @@ function renderDrawer(){
   var sc=state.scripts.get(l.scriptId);
   var kv=[['Channel',CH[l.channel]||l.channel],['Source',l.source||'—'],['Website',SITE[l.site]||'—'],['Script',l.scriptName||'—']];
   var phone=l.phone?`${esc(l.phone)} <button class="btn sm ghost" type="button" data-act="copy-text" data-text="${esc(l.phone)}" aria-label="Copy phone">${ic('copy',14)}</button>`:'—';
-  var fb=l.fbUrl?(/^https:\/\//i.test(l.fbUrl)?`<a href="${esc(l.fbUrl)}" target="_blank" rel="noopener">Open profile ${ic('globe',13)}</a>`:esc(l.fbUrl)):'—';
+  var fb=fbBtn(l,'drawer')||'—';
   d.innerHTML=`<div class="dh"><div class="ttl">${avatar(l,44)}<div style="min-width:0"><h2>${esc(l.business)}</h2><p class="muted" style="margin-top:2px">${esc([l.contact,loc(l)].filter(Boolean).join(' · ')||'No details yet')}</p></div></div><button class="iconbtn" type="button" data-act="close-dlg" aria-label="Close">${ic('x',20)}</button></div>
   <div class="db">
     <div><p class="lbl" style="margin-bottom:6px">Stage</p><div class="stagebar">${STAGES.concat([{id:'lost',label:'Lost'}]).map(function(s){var on=l.stage===s.id;return `<button type="button" data-act="stage" data-id="${esc(l.id)}" data-stage="${s.id}" aria-pressed="${on}" class="${on?'st-'+s.id:''}">${esc(s.label)}</button>`;}).join('')}</div></div>
-    <div class="head-actions"><button class="btn primary" type="button" data-act="send" data-id="${esc(l.id)}">${ic('send',16)}Log message sent</button><button class="btn" type="button" data-act="reply" data-id="${esc(l.id)}">${ic('reply',16)}They replied</button>${sc?`<button class="btn" type="button" data-act="copy-script" data-id="${esc(l.id)}">${ic('copy',16)}Copy script</button>`:''}<button class="btn" type="button" data-act="edit-lead" data-id="${esc(l.id)}">${ic('edit',16)}Edit</button></div>
+    <div class="head-actions"><button class="btn primary" type="button" data-act="send" data-id="${esc(l.id)}">${ic('send',16)}Log message sent</button><button class="btn" type="button" data-act="reply" data-id="${esc(l.id)}">${ic('reply',16)}They replied</button>${sc?`<button class="btn" type="button" data-act="copy-script" data-id="${esc(l.id)}">${ic('copy',16)}Copy script</button>`:''}${fbBtn(l,'head')}<button class="btn" type="button" data-act="edit-lead" data-id="${esc(l.id)}">${ic('edit',16)}Edit</button></div>
     ${closed?'':`<div><label class="lbl" for="dFollow">Next follow-up ${l.nextFollowUp?dueChip(l):''}</label><div class="snooze" style="margin-top:6px"><input type="date" id="dFollow" data-field="nextFollowUp" data-id="${esc(l.id)}" value="${toInput(l.nextFollowUp)}"><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="1">+1 day</button><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="3">+3 days</button><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="7">+7 days</button><button class="btn sm ghost" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="0">Clear</button></div></div>`}
     <dl class="kv">${kv.map(function(r){return `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`;}).join('')}<dt>Phone</dt><dd>${phone}</dd><dt>Facebook</dt><dd>${fb}</dd>${l.wonAt?`<dt>Value</dt><dd>${money(l.value||state.settings.price)}/mo</dd>`:''}${l.stage==='lost'?`<dt>Lost because</dt><dd>${esc(l.lostReason||'')}</dd>`:''}</dl>
     <div class="field"><label for="dNotes">Notes</label><textarea id="dNotes" data-field="notes" data-id="${esc(l.id)}" placeholder="Pain points, what they said, preview link">${esc(l.notes||'')}</textarea></div>
@@ -857,7 +973,7 @@ function openLeadForm(id){
     <div class="field"><label for="lf-site">Website situation</label><select id="lf-site" name="site">${Object.keys(SITE).map(function(k){return `<option value="${k}" ${v.site===k?'selected':''}>${SITE[k]}</option>`;}).join('')}</select></div>
     <div class="field"><label for="lf-scr">Script used</label><select id="lf-scr" name="scriptId"><option value="">No script</option>${scr.map(function(x){return `<option value="${esc(x.id)}" ${v.scriptId===x.id?'selected':''}>${esc(x.name)}</option>`;}).join('')}</select></div>
     <div class="field"><label for="lf-ph">Phone</label><input id="lf-ph" name="phone" type="tel" autocomplete="off" value="${esc(v.phone)}"></div>
-    <div class="field"><label for="lf-fb">Facebook link</label><input id="lf-fb" name="fbUrl" type="url" autocomplete="off" value="${esc(v.fbUrl)}" placeholder="https://facebook.com/..."></div>
+    <div class="field"><label for="lf-fb">Facebook link</label><input id="lf-fb" name="fbUrl" type="text" inputmode="url" autocomplete="off" value="${esc(v.fbUrl)}" placeholder="Paste the Facebook profile, Page or Messenger link"></div>
     ${(l&&l.stage==='won')?`<div class="field"><label for="lf-v">Monthly value ($)</label><input id="lf-v" name="value" type="number" min="0" value="${l.value||state.settings.price}"></div>`:''}
     <div class="field full"><label for="lf-n">Notes</label><textarea id="lf-n" name="notes">${esc(v.notes||'')}</textarea></div>
     ${isNew?`<label class="full" style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" name="sent" checked style="width:18px;height:18px">I already sent the first message (starts the follow-up timer)</label>`:''}
@@ -940,7 +1056,7 @@ function renderOutreach(){
   }else{
     var l=q[0],scr=Array.from(state.scripts.values()),follow=l.stage!=='queued';
     var sid=om.sid||l.scriptId||state.sticky.scriptId||(scr[0]&&scr[0].id)||'',sc=state.scripts.get(sid);
-    var fb=/^https:\/\//i.test(l.fbUrl||'')?'<a class="btn sm" href="'+esc(l.fbUrl)+'" target="_blank" rel="noopener">'+ic('globe',14)+'Open profile</a>':'';
+    var fb=fbBtn(l,'om');
     inner='<div class="om-card"><div class="om-top">'+avatar(l,48)+'<div style="min-width:0"><h3>'+esc(l.business)+'</h3><p class="muted">'+esc([l.contact,loc(l)].filter(Boolean).join(' · ')||'No details yet')+'</p></div></div>'
     +'<div class="om-meta">'+chB(l.channel)+(follow?'<span class="chip due">Follow-up after '+l.touches+' sent</span>':'<span class="chip st-queued">First message</span>')+(l.site&&l.site!=='unknown'?'<span class="ch">'+esc(SITE[l.site])+'</span>':'')+(l.phone?'<span class="ch">'+esc(l.phone)+'</span>':'')+fb+'</div>'
     +'<div class="field"><label for="om-s">Script</label><select id="om-s"><option value="">No script</option>'+scr.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===sid?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select></div>'
@@ -1269,7 +1385,7 @@ function genSample(){
     var channel=rnd()<0.55?'text':'facebook',sid=(channel==='text'&&rnd()<0.5)?'ex-s2':'ex-s1',sc=scripts[sid==='ex-s2'?1:0];
     var base=new Date();base.setDate(base.getDate()-Math.floor(rnd()*20));base.setHours(8+Math.floor(rnd()*11),Math.floor(rnd()*60),0,0);if(base>real)base=new Date(real.getTime()-36e5);
     clock=base;
-    var l=newLead({id:'ex-'+i,business:b[0],trade:b[1],city:pick(cities),contact:pick(people),channel:channel,source:channel==='text'?'Google Maps':pick(['FB group: Home Pros','FB group: Local Trades']),site:pick(['none','none','broken','outdated']),scriptId:sc.id,scriptName:sc.name,createdAt:base.toISOString(),example:true,phone:channel==='text'?'(555) 01'+String(10+i):''});
+    var l=newLead({id:'ex-'+i,business:b[0],trade:b[1],city:pick(cities),contact:pick(people),channel:channel,source:channel==='text'?'Google Maps':pick(['FB group: Home Pros','FB group: Local Trades']),site:pick(['none','none','broken','outdated']),scriptId:sc.id,scriptName:sc.name,createdAt:base.toISOString(),example:true,phone:channel==='text'?'(555) 01'+String(10+i):'',fbUrl:channel==='text'?'':'https://www.facebook.com/'});
     if(i>=27){l.updatedAt=base.toISOString();leads.push(l);return;}
     applySend(l);
     var pr=(channel==='text'?0.28:0.12)*(sid==='ex-s2'?1.25:1)*((b[1]==='Roofing'||b[1]==='HVAC')?1.25:0.9),cur=base,rep=false;
@@ -1331,6 +1447,7 @@ document.addEventListener('click',function(e){
   else if(a==='copy-script'&&l){var sc=state.scripts.get(l.scriptId);if(sc)copyText(fill(sc.body,l),'Script');}
   else if(a==='copy-body'){var s2=state.scripts.get(id);if(s2)copyText(s2.body,'Script');}
   else if(a==='copy-text')copyText(el.dataset.text,'Copied');
+  else if(a==='fb-open'&&l){var fsc=state.scripts.get(l.scriptId);if(fsc)copyText(fill(fsc.body,l),'Script');}
   else if(a==='del-lead'&&l)askConfirm('Delete '+l.business+'?','This removes the lead and its timeline for good.','Delete lead').then(function(ok){if(!ok)return;state.leads.delete(id);persist('leads/'+id,null);$('#dlgDrawer').close();refresh();toast('Deleted '+l.business);});
   else if(a==='del-script'){var s3=state.scripts.get(id);if(s3)askConfirm('Delete this script?','Leads that used it keep the script name, so past results stay in Insights.','Delete script').then(function(ok){if(!ok)return;state.scripts.delete(id);persist('scripts/'+id,null);refresh();});}
   else if(a==='new-script')openScript();

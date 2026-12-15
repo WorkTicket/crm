@@ -108,6 +108,12 @@ async function startServer(o) {
       res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'max-age=86400' });
       return res.end(fs.readFileSync(path.join(rendererDir, 'fonts', mm[1])));
     }
+    mm = p.match(/^\/img\/(logo|mark)\.png$/);
+    if (mm) {
+      if (!ui) return send(res, 401, 'Unauthorized');
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' });
+      return res.end(fs.readFileSync(path.join(rendererDir, 'img', mm[1] + '.png')));
+    }
     mm = p.match(/^\/api\/db\/([a-z]+)(?:\/([^/]+))?$/);
     if (mm) {
       if (!ui) return send(res, 401, { error: 'Unauthorized' });
