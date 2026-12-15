@@ -8,7 +8,7 @@
     "build:core": "node build/build-core.mjs",
     "test": "node test/api.test.js",
     "dist:win": "node build/build-core.mjs && electron-builder --win",
-    "build:renderer": "python3 build/make-renderer.py && python3 build/patch-ui.py"
+    "build:renderer": "python3 build/make-renderer.py && python3 build/patch-ui.py && python3 build/patch-ui2.py"
   },
   "keywords": [],
   "author": "Kinexis Digital",

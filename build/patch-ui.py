@@ -64,7 +64,7 @@ rep('''  else if(a==='copy-text')copyText(el.dataset.text,'Copied');''',
   else if(a==='fb-open'&&l){var fsc=state.scripts.get(l.scriptId);if(fsc)copyText(fill(fsc.body,l),'Script');}''')
 # link field: accept facebook.com/... without https
 rep('''<input id="lf-fb" name="fbUrl" type="url" autocomplete="off" value="${esc(v.fbUrl)}" placeholder="https://facebook.com/...">''',
-    '''<input id="lf-fb" name="fbUrl" type="text" inputmode="url" autocomplete="off" value="${esc(v.fbUrl)}" placeholder="Paste the Facebook profile, Page or Messenger link">''')
+    '''<input id="lf-fb" name="fbUrl" type="text" inputmode="url" autocomplete="off" value="${esc(v.fbUrl)}" placeholder="facebook.com/their-page">''')
 
 # ---- skin -------------------------------------------------------------------
 css = open('build/skin.css', encoding='utf-8').read()
