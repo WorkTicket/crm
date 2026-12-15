@@ -169,3 +169,23 @@ dialog.drawer .dh{padding:22px 24px 18px}
 .filters select{width:auto;min-width:150px;flex:0 0 auto;height:42px}
 .two{align-items:start}
 .f-bar i{min-width:6px}
+
+/* ---- pipeline: every stage visible, no sideways scrolling ---- */
+#view{container-type:inline-size;container-name:view}
+.board{display:grid;grid-auto-flow:row;grid-auto-columns:unset;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;scroll-snap-type:none;padding-bottom:0;gap:14px;align-items:start}
+@container view (min-width:700px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container view (min-width:940px){
+  .board{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .col{padding:0 8px 8px}
+  .col::before{margin:0 -8px}
+  .col-h{flex-wrap:wrap;padding:10px 2px 0}
+  .col-h .chip{font-size:12px;padding:3px 9px}
+  .card{padding:10px;gap:8px}
+  .card .nm{font-size:13.5px}
+  .card .row{font-size:11.5px}
+  .card .c-who .av{display:none}
+  .fb-btn.sm{padding:5px 9px;font-size:12px}
+  .card .btn.sm{font-size:12px}
+}
+@container view (max-width:520px){.board{grid-template-columns:minmax(0,1fr)}}
+.col{min-height:0}
