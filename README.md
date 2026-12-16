@@ -18,3 +18,9 @@ main.js, preload.js (Electron) | server/ (local API, store, inbox) | renderer/ (
 ## Get the Windows installer without installing Node
 Open the repo's **Actions** tab, pick the latest "Build Windows app" run, and download the
 **Kinexis-CRM-Windows** artifact (Setup and Portable .exe). Tag a release (`git tag v1.0.0 && git push --tags`) to publish them under Releases.
+
+## 1.1 additions
+- Duplicate warning while adding a lead (same Facebook link, phone, or business + city).
+- Paste a Facebook link anywhere (or into Ctrl+K) to add it as a lead with the name filled in.
+- Goal streak on the Today card. Press `?` for all keyboard shortcuts.
+- Runs in the system tray when you close the window so follow-up reminders keep working. File menu: **Keep running in tray when closed**, **Start with Windows**.

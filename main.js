@@ -1,12 +1,13 @@
 'use strict';
-const { app, BrowserWindow, Menu, shell, ipcMain, session, dialog, Notification } = require('electron');
+const { app, BrowserWindow, Menu, Tray, nativeImage, shell, ipcMain, session, dialog, Notification } = require('electron');
 const path = require('path'), fs = require('fs'), crypto = require('crypto');
 
 app.setName('Kinexis CRM');
 const SMOKE = process.env.KX_SMOKE === '1';
 if (!SMOKE && !app.requestSingleInstanceLock()) { app.quit(); }
 
-let win = null, srv = null, cfgRef = null, lastKey = '';
+let win = null, srv = null, cfgRef = null, lastKey = '', tray = null, quitting = false;
+const startHidden = process.argv.includes('--hidden');
 const uiToken = crypto.randomBytes(24).toString('hex');
 const dataDir = () => app.getPath('userData');
 const grokDir = () => process.env.KX_GROK || path.join(app.getPath('documents'), 'Kinexis CRM', 'Grok');
@@ -48,6 +49,24 @@ function checkReminders() {
   } catch (e) { log('reminder ' + e); }
 }
 
+function showWin() { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+function trayOn() { return !SMOKE && cfgRef && cfgRef.tray !== false; }
+function updateTray() {
+  if (!tray) return;
+  const n = dueCount();
+  tray.setToolTip('Kinexis CRM' + (n ? ' - ' + n + ' follow-up' + (n === 1 ? '' : 's') + ' due' : ''));
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open Kinexis CRM', click: showWin },
+    { label: n ? n + ' follow-up' + (n === 1 ? '' : 's') + ' due today' : 'No follow-ups due', enabled: !!n, click: () => { showWin(); win.webContents.executeJavaScript("location.hash='#today'").catch(() => {}); } },
+    { type: 'separator' }, { label: 'Quit', click: () => { quitting = true; app.quit(); } } ]));
+}
+function setupTray() {
+  if (tray || !trayOn()) return;
+  try {
+    const img = nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 16, height: 16 });
+    tray = new Tray(img); tray.on('click', showWin); tray.on('double-click', showWin); updateTray();
+  } catch (e) { log('tray ' + e); tray = null; }
+}
 function openExternal(url) { if (/^https:\/\//i.test(url)) shell.openExternal(url); }
 
 function buildMenu(base) {
@@ -58,6 +77,8 @@ function buildMenu(base) {
       { label: 'Open Grok folder', click: () => { fs.mkdirSync(grokDir(), { recursive: true }); shell.openPath(grokDir()); } },
       { type: 'separator' },
       { label: 'Follow-up reminders', type: 'checkbox', checked: !cfgRef || cfgRef.reminders !== false, click: it => { if (cfgRef) { cfgRef.reminders = it.checked; cfgRef.save(); if (it.checked) { lastKey = ''; checkReminders(); } } } },
+      { label: 'Keep running in tray when closed', type: 'checkbox', checked: !cfgRef || cfgRef.tray !== false, click: it => { if (cfgRef) { cfgRef.tray = it.checked; cfgRef.save(); if (it.checked) setupTray(); else if (tray) { tray.destroy(); tray = null; } } } },
+      { label: 'Start with Windows', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: it => { app.setLoginItemSettings({ openAtLogin: it.checked, args: ['--hidden'] }); } },
       { type: 'separator' }, { role: 'quit' } ] },
     { label: 'View', submenu: [ { role: 'reload' }, { role: 'forceReload' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }, { role: 'toggleDevTools' } ] },
     { label: 'Help', submenu: [ { label: 'Kinexis Digital website', click: () => openExternal('https://www.kinexisdigital.com') } ] }
@@ -92,14 +113,20 @@ async function start() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
   });
   if (b.maximized) win.maximize();
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { if (!(startHidden && trayOn())) win.show(); });
+  setupTray();
   win.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(base)) { e.preventDefault(); openExternal(url); } });
-  win.on('close', () => {
+  win.on('close', (e) => {
+    if (!quitting && tray && trayOn()) {
+      e.preventDefault(); win.hide();
+      if (!cfg.trayTold && Notification.isSupported()) { cfg.trayTold = true; cfg.save(); new Notification({ title: 'Kinexis CRM is still running', body: 'It stays in the system tray so follow-up reminders keep working. Right-click the tray icon to quit.' }).show(); }
+      return;
+    }
     try { const bb = win.getNormalBounds(); cfg.bounds = { x: bb.x, y: bb.y, width: bb.width, height: bb.height, maximized: win.isMaximized() }; cfg.save(); } catch (e) {}
   });
   await win.loadURL(base + '/');
-  if (!SMOKE) { setTimeout(checkReminders, 8000); setInterval(checkReminders, 30 * 60 * 1000); }
+  if (!SMOKE) { setTimeout(checkReminders, 8000); setInterval(checkReminders, 30 * 60 * 1000); setInterval(updateTray, 60 * 1000); }
   if (SMOKE) {
     setTimeout(async () => {
       const info = await win.webContents.executeJavaScript("JSON.stringify({title:document.title,hasDesktop:typeof window.desktop,nav:document.querySelectorAll('#sideNav a').length,font:getComputedStyle(document.body).fontFamily.slice(0,20)})");
@@ -107,7 +134,7 @@ async function start() {
     }, 2500);
   }
 }
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.on('before-quit', () => { if (srv) srv.store.flush(); });
-app.on('window-all-closed', () => app.quit());
+app.on('second-instance', showWin);
+app.on('before-quit', () => { quitting = true; if (srv) srv.store.flush(); });
+app.on('window-all-closed', () => { if (!tray) app.quit(); });
 app.whenReady().then(start);
