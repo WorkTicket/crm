@@ -728,6 +728,21 @@ dialog.drawer .dh{padding:22px 24px 18px}
 .rot{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#b4540a;background:#fff0e2;border-radius:99px;padding:2px 9px}
 
 </style>
+<style id="kx-skin4">
+.tl .tl-day{display:block;padding:12px 0 4px;font:700 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.tl .tl-day::before{display:none}
+.tl li.tl-sent .dot{background:#e3edff;color:var(--kx-blue)}
+.tl li.tl-reply .dot{background:#ffe9d6;color:var(--kx-orange)}
+.tl li.tl-preview .dot{background:#ece6ff;color:#6a45e0}
+.tl li.tl-call .dot{background:#fff4cf;color:#9a6a00}
+.tl li.tl-won .dot{background:#dcf4e4;color:#14733a}
+.tl li.tl-lost .dot{background:#fde3e6;color:#c4243a}
+.pbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.pb{display:flex;flex-direction:column;gap:3px;background:linear-gradient(160deg,#f4f8ff,#fff);border:1px solid var(--line);border-left:4px solid var(--kx-orange);border-radius:12px;padding:14px}
+.pb small{font:700 11px var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.pb b{font:700 18px var(--font-display);overflow-wrap:anywhere}
+.pb span{font-size:12.5px;color:var(--ink-2)}
+</style>
 <div class="app">
   <aside class="side" aria-label="Main">
     <a class="brand brand-logo" href="https://www.kinexisdigital.com" target="_blank" rel="noopener" aria-label="Kinexis Digital"><img src="/img/logo.png" alt="Kinexis" width="196"><span class="brand-tag">Outreach CRM</span></a>
@@ -998,6 +1013,16 @@ function kpOpen(){if(document.querySelector('dialog[open]'))return;var box=$('#k
   box.hidden=false;kp.i=0;$('#kpq').value='';kpRender();$('#kpq').focus();}
 document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();var b=$('#kpal');if(b&&!b.hidden)kpClose();else kpOpen();}});
 document.addEventListener('focusin',function(e){if(e.target&&e.target.id==='cmdq'){e.target.blur();kpOpen();}});
+
+function tlHtml(evs){var out='',last='';(evs||[]).slice().reverse().forEach(function(e){var d=new Date(e.at),k=d.toDateString();
+  if(k!==last){last=k;var dd=dayDiff(new Date(),e.at);out+='<li class="tl-day">'+(dd<=0?'Today':dd===1?'Yesterday':fmtDay(e.at))+'</li>';}
+  out+=tl(e);});return out;}
+function playbookHtml(tScr,tDay,tTime,tTr,tCh){
+  function best(rows,lab){var r=rows.filter(function(x){return x.n>=5;});if(!r.length)return null;r.sort(function(a,b){return b.rep/b.n-a.rep/a.n||b.n-a.n;});var x=r[0];return {l:lab?lab(x.key):x.key,rate:pct(x.rep,x.n),n:x.n};}
+  var items=[['Best script',best(tScr)],['Best day to send',best(tDay,function(k){return DOW[k];})],['Best time of day',best(tTime,function(k){return TB[k];})],['Best trade',best(tTr)],['Best channel',best(tCh,function(k){return CH[k]||k;})]];
+  var cards=items.filter(function(x){return x[1];}).map(function(x){return '<div class="pb"><small>'+x[0]+'</small><b>'+esc(x[1].l)+'</b><span>'+fp(x[1].rate)+' reply rate &middot; '+x[1].n+' leads</span></div>';}).join('');
+  if(!cards)return '';
+  return '<section class="panel"><div class="panel-h"><h2>Your playbook</h2><span class="sub">Highest reply rate among groups of 5 or more leads</span></div><div class="pbs">'+cards+'</div></section>';}
 function chip(s){return `<span class="chip st-${s}">${esc(SLABEL[s]||s)}</span>`;}
 function chB(c){return `<span class="ch ${c==='text'?'text':''}">${c==='text'?'SMS':'FB DM'}</span>`;}
 function loc(l){return [l.trade,l.city].filter(Boolean).join(' · ');}
@@ -1167,13 +1192,14 @@ function viewInsights(){
   var tCh=grp(list,function(l){return l.channel;}),tScr=grp(list,function(l){return l.scriptName||'No script';}),tTr=grp(list,function(l){return l.trade;}),tSite=grp(list,function(l){return l.site;});
   var tDay=byOrder(grp(list,function(l){return new Date(l.contactedAt).getDay();}),[1,2,3,4,5,6,0]),tTime=byOrder(grp(list,function(l){return tbIdx(new Date(l.contactedAt).getHours());}),[0,1,2,3,4]);
   var sortN=function(r){return r.sort(function(a,b){return b.n-a.n;});};
+  var pb=playbookHtml(tScr,tDay,tTime,tTr,tCh);
   var sig=signals(list,[{name:'channel',rows:tCh,lab:function(k){return CH[k]||k;}},{name:'script',rows:tScr,lab:function(k){return k;}},{name:'trade',rows:tTr,lab:function(k){return k;}},{name:'website situation',rows:tSite,lab:function(k){return SITE[k]||k;}},{name:'day to message',rows:tDay,lab:function(k){return DOW[k];}},{name:'time to message',rows:tTime,lab:function(k){return TB[k];}}]);
   var sigHtml=`<section class="panel"><div class="panel-h"><h2>What the numbers say</h2></div>${sig.length?`<ul class="signals">${sig.map(function(s){return `<li><span>${s}</span></li>`;}).join('')}</ul>`:'<p class="empty">Comparisons appear once a group has 8 or more leads. Keep logging.</p>'}</section>`;
   var reps=list.filter(function(l){return l.repliedAt;}),tc=[1,2,3,4].map(function(k){var c=reps.filter(function(l){var t=l.replyTouch||1;return k===4?t>=4:t===k;}).length;return [k===4?'Message 4+':'Message '+k,c];});
   var touch=`<section class="panel"><div class="panel-h"><h2>Which message got the reply</h2></div>${reps.length?`<div class="funnel">${tc.map(function(t){return `<div class="f-row"><span>${t[0]}</span><div class="f-bar"><i style="--w:${t[1]?Math.max(1,t[1]/reps.length*100):0}%"></i><b>${t[1]}</b></div><span class="f-meta">${fp(pct(t[1],reps.length))} of replies</span></div>`;}).join('')}</div>`:'<p class="empty">No replies yet.</p>'}</section>`;
   var lostL=list.filter(function(l){return l.stage==='lost';}),lr=grp(lostL,function(l){return l.lostReason||'Other';}).sort(function(a,b){return b.n-a.n;});
   var lostP=`<section class="panel"><div class="panel-h"><h2>Why leads were lost</h2></div>${lr.length?`<div class="funnel">${lr.map(function(r){return `<div class="f-row"><span style="overflow-wrap:anywhere">${esc(r.key)}</span><div class="f-bar"><i style="--w:${Math.max(1,r.n/lostL.length*100)}%;--bc:var(--c-reply)"></i><b>${r.n}</b></div><span class="f-meta">${fp(pct(r.n,lostL.length))}</span></div>`;}).join('')}</div>`:'<p class="empty">No lost leads in this period.</p>'}</section>`;
-  return h+kp+`<div class="two"><section class="panel"><div class="panel-h"><h2>Funnel</h2></div><div class="funnel">${fun}</div></section>${chart}</div>${sigHtml}
+  return h+kp+pb+`<div class="two"><section class="panel"><div class="panel-h"><h2>Funnel</h2></div><div class="funnel">${fun}</div></section>${chart}</div>${sigHtml}
   <div class="two">${statTable('By channel',sortN(tCh),function(k){return CH[k]||k;})}${statTable('By script',sortN(tScr))}</div>
   <div class="two">${statTable('By trade',sortN(tTr))}${statTable('By website situation',sortN(tSite),function(k){return SITE[k]||k;})}</div>
   <div class="two">${statTable('By day sent',tDay,function(k){return DOW[k];})}${statTable('By time sent',tTime,function(k){return TB[k];})}</div>
@@ -1218,7 +1244,7 @@ function chrome(){
   $('#fab').innerHTML=ic('plus')+'Add lead';
   var cg=$('#cmdGoal');if(cg)cg.innerHTML='<b>'+st+'</b> of '+g+' sent today<i><u style="width:'+Math.min(100,g?st/g*100:0)+'%"></u></i>';
   var ca=$('#cmdAdd');if(ca)ca.innerHTML=ic('plus')+'Add lead';var cs=$('#cmdSettings');if(cs)cs.innerHTML=ic('settings',20);
-  document.title='Kinexis CRM';
+  var dueN=allLeads().filter(isDue).length;document.title=(dueN?'('+dueN+') ':'')+'Kinexis CRM';
 }
 function mount(){
   var v=$('#view');
@@ -1281,7 +1307,7 @@ function copyText(t,label){
 
 function tl(e){
   var icn={sent:'send',reply:'reply',preview:'eye',call:'phone',stage:'flag',won:'check',lost:'x'}[e.type]||'dot';
-  return `<li><span class="dot">${ic(icn,13)}</span><span class="tx"><span>${esc(e.text)}</span><small>${fmtDay(e.at)} · ${fmtTime(e.at)}${e.via?' \u00b7 via '+esc(e.via):''}</small></span></li>`;
+  return `<li class="tl-${esc(e.type||'x')}"><span class="dot">${ic(icn,13)}</span><span class="tx"><span>${esc(e.text)}</span><small>${fmtDay(e.at)} · ${fmtTime(e.at)}${e.via?' \u00b7 via '+esc(e.via):''}</small></span></li>`;
 }
 function renderDrawer(){
   var l=state.leads.get(state.drawerId),d=$('#dlgDrawer');
@@ -1291,7 +1317,7 @@ function renderDrawer(){
   var sc=state.scripts.get(l.scriptId);
   var kv=[['Channel',CH[l.channel]||l.channel],['Source',l.source||'—'],['Website',SITE[l.site]||'—'],['Script',l.scriptName||'—']];
   var phone=l.phone?`${esc(l.phone)} <button class="btn sm ghost" type="button" data-act="copy-text" data-text="${esc(l.phone)}" aria-label="Copy phone">${ic('copy',14)}</button>`:'—';
-  var fb=fbBtn(l,'drawer')||'—';
+  var fb=fbHref(l)?esc(fbHref(l).replace(/^https:\/\/(www\.)?/,'')):'—';
   d.innerHTML=`<div class="dh"><div class="ttl">${avatar(l,44)}<div style="min-width:0"><h2>${esc(l.business)}</h2><p class="muted" style="margin-top:2px">${esc([l.contact,loc(l)].filter(Boolean).join(' · ')||'No details yet')}</p></div></div><button class="iconbtn" type="button" data-act="close-dlg" aria-label="Close">${ic('x',20)}</button></div>
   <div class="db">
     <div><p class="lbl" style="margin-bottom:6px">Stage</p><div class="stagebar">${STAGES.concat([{id:'lost',label:'Lost'}]).map(function(s){var on=l.stage===s.id;return `<button type="button" data-act="stage" data-id="${esc(l.id)}" data-stage="${s.id}" aria-pressed="${on}" class="${on?'st-'+s.id:''}">${esc(s.label)}</button>`;}).join('')}</div></div>
@@ -1299,7 +1325,7 @@ function renderDrawer(){
     ${closed?'':`<div><label class="lbl" for="dFollow">Next follow-up ${l.nextFollowUp?dueChip(l):''}</label><div class="snooze" style="margin-top:6px"><input type="date" id="dFollow" data-field="nextFollowUp" data-id="${esc(l.id)}" value="${toInput(l.nextFollowUp)}"><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="1">+1 day</button><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="3">+3 days</button><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="7">+7 days</button><button class="btn sm ghost" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="0">Clear</button></div></div>`}
     <dl class="kv">${kv.map(function(r){return `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`;}).join('')}<dt>Phone</dt><dd>${phone}</dd><dt>Facebook</dt><dd>${fb}</dd>${l.wonAt?`<dt>Value</dt><dd>${money(l.value||state.settings.price)}/mo</dd>`:''}${l.stage==='lost'?`<dt>Lost because</dt><dd>${esc(l.lostReason||'')}</dd>`:''}</dl>
     <div class="field"><label for="dNotes">Notes</label><textarea id="dNotes" data-field="notes" data-id="${esc(l.id)}" placeholder="Pain points, what they said, preview link">${esc(l.notes||'')}</textarea></div>
-    <div><p class="lbl" style="margin-bottom:4px">Timeline</p><ul class="tl">${(l.events||[]).slice().reverse().map(tl).join('')||'<li class="muted">No activity yet.</li>'}<li><span class="dot">${ic('plus',13)}</span><span class="tx"><span class="muted">Added</span><small>${fmtDay(l.createdAt)}</small></span></li></ul></div>
+    <div><p class="lbl" style="margin-bottom:4px">Timeline</p><ul class="tl">${tlHtml(l.events)||'<li class="muted">No activity yet.</li>'}<li><span class="dot">${ic('plus',13)}</span><span class="tx"><span class="muted">Added</span><small>${fmtDay(l.createdAt)}</small></span></li></ul></div>
     <div><button class="btn sm danger" type="button" data-act="del-lead" data-id="${esc(l.id)}">${ic('trash',14)}Delete lead</button></div>
   </div>`;
   if(!d.open)d.showModal();
