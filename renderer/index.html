@@ -656,6 +656,34 @@ dialog.drawer .dh{padding:22px 24px 18px}
 @container view (max-width:520px){.board{grid-template-columns:minmax(0,1fr)}}
 .col{min-height:0}
 
+/* ---- pipeline fills the screen ---- */
+.col-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;flex:1 1 auto;min-height:150px;padding:18px 12px}
+.col-empty b{font-size:13px;color:var(--ink-2)}
+.col-empty span{font-size:12px;color:var(--ink-3);line-height:1.45}
+.col-empty .btn{margin-top:8px}
+.pipe-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:48px 24px}
+.pipe-empty h2{font-size:24px}
+.pipe-empty p{max-width:520px;color:var(--ink-2)}
+.pe-flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.pe-flow i{font-style:normal;color:var(--ink-3)}
+.pe-flow .chip{font-size:13px;padding:5px 12px}
+.pipe-empty .head-actions{justify-content:center}
+@container view (min-width:700px){
+  .board{min-height:calc(100dvh - 380px)}
+  .col{align-self:stretch;display:flex;flex-direction:column}
+}
+
+/* ---- kanban: equal-height columns that scroll inside, like the best boards ---- */
+.col-empty{justify-content:flex-start;padding-top:30px}
+.pipe-empty{min-height:calc(100dvh - 300px);justify-content:center}
+@container view (min-width:700px){
+  .board{height:calc(100dvh - 360px);min-height:440px;min-height:min(440px,100dvh)}
+  .col{height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;align-self:stretch}
+  .col-h{position:sticky;top:0;z-index:2;background:inherit;padding-bottom:8px}
+}
+.col::before{display:none}
+.col{box-shadow:inset 0 5px 0 var(--sc,var(--line));padding-top:5px}
+
 </style>
 <div class="app">
   <aside class="side" aria-label="Main">
@@ -863,6 +891,9 @@ function fbBtn(l,mode){var h=fbHref(l),sm=(mode==='card'||mode==='row')?' sm':''
 function stageTabsInner(){var c={},tot=0;allLeads().forEach(function(l){c[l.stage]=(c[l.stage]||0)+1;tot++;});
   var tabs=[['all','All',tot]].concat(STAGES.map(function(x){return [x.id,x.label,c[x.id]||0];})).concat([['lost','Lost',c.lost||0]]);
   return tabs.map(function(t){return '<button type="button" data-act="stage-tab" data-v="'+t[0]+'" aria-pressed="'+(state.f.stage===t[0])+'"><span>'+esc(t[1])+'</span><em>'+t[2]+'</em></button>';}).join('');}
+function colEmpty(id){var m={queued:['No leads waiting','Add a lead and it lands here, ready for a first message.'],contacted:['Nobody contacted yet','Leads move here after you log the first message.'],replied:['No replies yet','Mark a lead as replied and it moves here.'],preview:['No previews sent','Leads move here when you send the free homepage preview.'],call:['No calls booked','Leads who agree to a call land here.'],won:['No wins yet','Closed customers show up here with their monthly value.']}[id]||['Empty',''];
+  return '<div class="col-empty"><b>'+m[0]+'</b><span>'+m[1]+'</span>'+(id==='queued'?'<button class="btn sm primary" type="button" data-act="add-lead">'+ic('plus',14)+'Add lead</button>':'')+'</div>';}
+function emptyPipe(){return '<section class="panel pipe-empty"><div class="pe-flow">'+STAGES.map(function(x){return chip(x.id);}).join('<i>&rarr;</i>')+'</div><h2>Your pipeline is empty</h2><p>Every lead you add starts in To contact and moves right as they reply, get a preview and book a call. Add your first lead, import a list, or load example data to look around.</p><div class="head-actions">'+addBtn()+'<button class="btn" type="button" data-act="import">Import a list</button><button class="btn" type="button" data-act="load-sample">Load example data</button></div></section>';}
 function plToolbar(L){var f=state.f.channel,n=L.filter(function(l){return f==='all'||l.channel===f;}).length;
   var ch=[['all','All channels'],['facebook','Facebook DM'],['text','Text']].map(function(c){return '<button type="button" data-act="pl-ch" data-v="'+c[0]+'" aria-pressed="'+(f===c[0])+'">'+c[1]+'</button>';}).join('');
   return '<div class="toolbar"><div class="seg" role="group" aria-label="Channel">'+ch+'</div><span class="tb-sum">'+n+' lead'+(n===1?'':'s')+' in view</span></div>';}
@@ -920,6 +951,7 @@ function viewToday(){
 
 function viewPipeline(){
   var L=allLeads(),lost=L.filter(function(l){return l.stage==='lost';}).length;
+  if(!L.length)return head('Pipeline','Every lead moves from left to right as the conversation progresses.','')+emptyPipe();
   var cols=STAGES.map(function(s){
     var arr=L.filter(function(l){return l.stage===s.id&&(state.f.channel==='all'||l.channel===state.f.channel);}).sort(function(a,b){return lastAct(b)-lastAct(a);});
     var cards=arr.map(function(l){
@@ -929,7 +961,7 @@ function viewPipeline(){
       <div class="row"><span>${l.touches?l.touches+' sent · ':''}${ago(new Date(lastAct(l)).toISOString())}</span>${showDue?dueChip(l):''}</div>
       ${ADV[l.stage]?`<button class="btn sm" type="button" data-act="adv" data-id="${esc(l.id)}">${esc(ADV[l.stage])} ${ic('check',14)}</button>`:''}</div>`;}).join('');
     var mrr=s.id==='won'?arr.reduce(function(a,l){return a+(l.value||state.settings.price);},0):0;
-    return `<section class="col" data-stage="${s.id}" style="--sc:var(--st-${s.id}-fg)" aria-label="${esc(s.label)}"><div class="col-h"><span>${chip(s.id)}</span>${mrr?`<span class="mrr">${money(mrr)}/mo</span>`:''}<em>${arr.length}</em></div>${cards||'<p class="col-empty">Empty</p>'}</section>`;
+    return `<section class="col" data-stage="${s.id}" style="--sc:var(--st-${s.id}-fg)" aria-label="${esc(s.label)}"><div class="col-h"><span>${chip(s.id)}</span>${mrr?`<span class="mrr">${money(mrr)}/mo</span>`:''}<em>${arr.length}</em></div>${cards||colEmpty(s.id)}</section>`;
   }).join('');
   return `${head('Pipeline','Drag cards between columns, or use the button on a card to move it forward.',`<button class="btn" type="button" data-act="show-lost">Lost (${lost})</button>${addBtn()}`)}${plToolbar(L)}<div class="board">${cols}</div>`;
 }

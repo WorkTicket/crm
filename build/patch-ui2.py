@@ -73,6 +73,15 @@ rep("var arr=L.filter(function(l){return l.stage===s.id;}).sort(function(a,b){re
     "var arr=L.filter(function(l){return l.stage===s.id&&(state.f.channel==='all'||l.channel===state.f.channel);}).sort(function(a,b){return lastAct(b)-lastAct(a);});")
 rep("<div class=\"board\">${cols}</div>`;","${plToolbar(L)}<div class=\"board\">${cols}</div>`;")
 
+
+# ---------- Pipeline: no dead space ----------
+rep("function plToolbar(L){", r"""function colEmpty(id){var m={queued:['No leads waiting','Add a lead and it lands here, ready for a first message.'],contacted:['Nobody contacted yet','Leads move here after you log the first message.'],replied:['No replies yet','Mark a lead as replied and it moves here.'],preview:['No previews sent','Leads move here when you send the free homepage preview.'],call:['No calls booked','Leads who agree to a call land here.'],won:['No wins yet','Closed customers show up here with their monthly value.']}[id]||['Empty',''];
+  return '<div class="col-empty"><b>'+m[0]+'</b><span>'+m[1]+'</span>'+(id==='queued'?'<button class="btn sm primary" type="button" data-act="add-lead">'+ic('plus',14)+'Add lead</button>':'')+'</div>';}
+function emptyPipe(){return '<section class="panel pipe-empty"><div class="pe-flow">'+STAGES.map(function(x){return chip(x.id);}).join('<i>&rarr;</i>')+'</div><h2>Your pipeline is empty</h2><p>Every lead you add starts in To contact and moves right as they reply, get a preview and book a call. Add your first lead, import a list, or load example data to look around.</p><div class="head-actions">'+addBtn()+'<button class="btn" type="button" data-act="import">Import a list</button><button class="btn" type="button" data-act="load-sample">Load example data</button></div></section>';}
+function plToolbar(L){""")
+rep("${cards||'<p class=\"col-empty\">Empty</p>'}","${cards||colEmpty(s.id)}")
+rep("var L=allLeads(),lost=L.filter(function(l){return l.stage==='lost';}).length;","var L=allLeads(),lost=L.filter(function(l){return l.stage==='lost';}).length;\n  if(!L.length)return head('Pipeline','Every lead moves from left to right as the conversation progresses.','')+emptyPipe();")
+
 # ---------- Leads ----------
 rep('''<select data-filter="stage" aria-label="Stage">${opt('all','All stages',f.stage)}${STAGES.map(function(s){return opt(s.id,s.label,f.stage);}).join('')}${opt('lost','Lost',f.stage)}</select>''','')
 rep('<div class="filters">','<div class="tabs-row" id="stageTabs">${stageTabsInner()}</div>\n  <div class="filters">')
