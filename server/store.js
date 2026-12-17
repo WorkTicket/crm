@@ -1,6 +1,6 @@
 'use strict';
 const fs = require('fs'), path = require('path');
-const COLS = ['leads', 'scripts', 'settings', 'bridge'];
+const COLS = ['leads', 'scripts', 'settings', 'bridge', 'history', 'proposals'];
 const pad = n => String(n).padStart(2, '0');
 function dayStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function stamp(d) { return dayStr(d) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()); }
@@ -74,6 +74,15 @@ class Store {
     if (this.dirty) throw new Error('Restore could not be persisted; pre-restore backup retained');
     if (this.onChange) COLS.forEach(c => this.onChange(c));
     return { leads: this.cols.leads.size, scripts: this.cols.scripts.size };
+  }
+  transaction(changes) {
+    const old=this.cols, next={};
+    for(const c of COLS)next[c]=new Map(old[c]);
+    for(const x of changes){if(!next[x.col])throw Error('Unknown collection');if(x.after===null)next[x.col].delete(String(x.id));else next[x.col].set(String(x.id),x.after);}
+    this.cols=next;this.dirty=true;this.save();
+    if(this.dirty){this.cols=old;throw Error('Could not persist transaction');}
+    const touched=new Set(changes.map(x=>x.col));
+    for(const c of touched){this.ver[c]++;if(this.onChange)this.onChange(c);}
   }
   schedule() { if (this.timer) return; this.timer = setTimeout(() => { this.timer = null; this.save(); }, 500); }
   save() {

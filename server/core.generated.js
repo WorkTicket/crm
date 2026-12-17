@@ -283,5 +283,19 @@ function opportunityReport(leads,settings,asOf){
   rows.sort(function(a,b){return b.score-a.score||String(a.id).localeCompare(String(b.id));});
   return {counts:counts,actions:rows,issues:issues};
 }
-return {opportunityReport:opportunityReport,DEFAULTS:DEFAULTS,SLABEL:SLABEL,SITE:SITE,runBridge:runBridge,parseBridge:parseBridge,buildBrief:buildBrief,leadRow:leadRow,grokPrompt:grokPrompt,uid:uid,clone:clone,nowISO:nowISO,isDue:isDue,lastAct:lastAct,money:money};
+function revenueForecast(leads,settings){
+  var ids=['queued','contacted','replied','preview','call'], defaults=[.02,.05,.2,.4,.7], reached=['createdAt','contactedAt','repliedAt','previewAt','callAt'];
+  var real=leads.filter(function(l){return l&&!l.example;}), closed=real.filter(function(l){return l.stage==='won'||l.stage==='lost';});
+  function val(l){var n=Number(l.value==null?settings.price:l.value);return Number.isFinite(n)&&n>=0?n:0;}
+  var stages=ids.map(function(id,i){
+    var cohort=closed.filter(function(l){return l[reached[i]];});
+    var wins=cohort.filter(function(l){return l.stage==='won';}).length;
+    var probability=(wins+10*defaults[i])/(cohort.length+10);
+    var open=real.filter(function(l){return l.stage===id&&!l.doNotContact;});
+    var gross=open.reduce(function(n,l){return n+val(l);},0);
+    return {id:id,closed:cohort.length,wins:wins,probability:probability,open:open.length,gross:gross,weighted:gross*probability};
+  });
+  return {stages:stages,weighted:stages.reduce(function(n,r){return n+r.weighted;},0),gross:stages.reduce(function(n,r){return n+r.gross;},0),won:real.filter(function(l){return l.stage==='won';}).reduce(function(n,l){return n+val(l);},0)};
+}
+return {revenueForecast:revenueForecast,opportunityReport:opportunityReport,DEFAULTS:DEFAULTS,SLABEL:SLABEL,SITE:SITE,runBridge:runBridge,parseBridge:parseBridge,buildBrief:buildBrief,leadRow:leadRow,grokPrompt:grokPrompt,uid:uid,clone:clone,nowISO:nowISO,isDue:isDue,lastAct:lastAct,money:money};
 };

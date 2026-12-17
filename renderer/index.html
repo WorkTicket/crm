@@ -997,14 +997,14 @@ try{var r0=localStorage.getItem('kx-range');if(r0)state.range=r0;}catch(e){}
 var chains=new Map(), pending=new Map(), active=0, waitQ=[];
 function slot(){return new Promise(function(r){if(active<4){active++;r();}else waitQ.push(r);});}
 function release(){active--;var n=waitQ.shift();if(n){active++;n();}}
-function track(path,d){pending.set(path,(pending.get(path)||0)+d);}
+function track(path,d){var n=(pending.get(path)||0)+d;if(n>0)pending.set(path,n);else pending.delete(path);}
 function persist(path,data){
   if(!state.db)return Promise.resolve();
   var body=data===null?null:clone(data);
   track(path,1);
   var prev=chains.get(path)||Promise.resolve();
   var p=prev.catch(function(){}).then(slot).then(function(){var ref=state.db.doc(path);return (body===null?ref.delete():ref.set(body)).then(release,function(e){release();throw e;});}).catch(function(e){saveError(e);}).then(function(){track(path,-1);});
-  chains.set(path,p);return p;
+  chains.set(path,p);p.then(function(){if(chains.get(path)===p)chains.delete(path);});return p;
 }
 function saveError(e){var c=e&&e.code;toast(c==='quota_exceeded'?'Storage is full. Delete old leads to keep saving.':'A change could not be saved. Check your connection.');}
 
@@ -1282,7 +1282,7 @@ function fcCard(l){
   var btn=PACT[l.stage]?'<button class="btn primary fc-go" type="button" data-act="adv" data-id="'+esc(l.id)+'">'+esc(PACT[l.stage])+' '+ic('arrow',15)+'</button>':'';
   var back=l.stage==='lost'?'<button class="btn fc-go" type="button" data-act="stage" data-stage="queued" data-id="'+esc(l.id)+'">Move back to pipeline</button>':'';
   var kv=[['Contact',esc(l.contact||'\u2014')],['Phone',l.phone?esc(l.phone)+' <button class="fc-copy" type="button" data-act="copy-text" data-text="'+esc(l.phone)+'" title="Copy number" aria-label="Copy number">'+ic('copy',13)+'</button>':'\u2014'],
-    ['Last activity',ago(new Date(lastAct(l)).toISOString())],['Next follow-up',l.nextFollowUp?fmtDay(l.nextFollowUp):'\u2014'],['Value',money(lvalue(l))+'/mo'],['Script',l.scriptName?esc(l.scriptName):'\u2014']];
+    ['Last activity',Number.isFinite(lastAct(l))?ago(new Date(lastAct(l)).toISOString()):'Unknown'],['Next follow-up',l.nextFollowUp?fmtDay(l.nextFollowUp):'\u2014'],['Value',money(lvalue(l))+'/mo'],['Script',l.scriptName?esc(l.scriptName):'\u2014']];
   var kvh=kv.map(function(x){return '<div><small>'+x[0]+'</small><span>'+x[1]+'</span></div>';}).join('');
   var rc=(l.events||[]).filter(function(e){return e.type==='reply';}).length;
   var qa='<div class="fc-qa"><span title="Messages sent">'+ic('send',13)+(l.touches||0)+'</span><span title="Replies">'+ic('reply',13)+rc+'</span><button type="button" data-act="add-note" data-id="'+esc(l.id)+'" title="Add a note">'+ic('plus',13)+'Note'+(noteCount(l)?' ('+noteCount(l)+')':'')+'</button></div>';
@@ -1505,11 +1505,47 @@ function viewScripts(){
 
 /* ---------- orchestration ---------- */
 IC.mission=IC.today||IC.insights||IC.settings;
+function revenueForecast(leads,settings){
+  var ids=['queued','contacted','replied','preview','call'], defaults=[.02,.05,.2,.4,.7], reached=['createdAt','contactedAt','repliedAt','previewAt','callAt'];
+  var real=leads.filter(function(l){return l&&!l.example;}), closed=real.filter(function(l){return l.stage==='won'||l.stage==='lost';});
+  function val(l){var n=Number(l.value==null?settings.price:l.value);return Number.isFinite(n)&&n>=0?n:0;}
+  var stages=ids.map(function(id,i){
+    var cohort=closed.filter(function(l){return l[reached[i]];});
+    var wins=cohort.filter(function(l){return l.stage==='won';}).length;
+    var probability=(wins+10*defaults[i])/(cohort.length+10);
+    var open=real.filter(function(l){return l.stage===id&&!l.doNotContact;});
+    var gross=open.reduce(function(n,l){return n+val(l);},0);
+    return {id:id,closed:cohort.length,wins:wins,probability:probability,open:open.length,gross:gross,weighted:gross*probability};
+  });
+  return {stages:stages,weighted:stages.reduce(function(n,r){return n+r.weighted;},0),gross:stages.reduce(function(n,r){return n+r.gross;},0),won:real.filter(function(l){return l.stage==='won';}).reduce(function(n,l){return n+val(l);},0)};
+}
+function releaseControls(){
+  return '<section class="panel" style="padding:16px;margin:16px 0"><h2>Agent approvals and recovery</h2><p class="muted">Review proposed changes before approving them, or recover recent saved edits.</p><div class="head-actions"><button class="btn" type="button" data-act="agent-center">Approval center</button><button class="btn" type="button" data-act="history-center">Change history</button><button class="btn" type="button" data-act="stage-labels">Customize stage labels</button></div></section>';
+}
+function forecastPanel(){
+  var f=revenueForecast(allLeads(),state.settings);
+  return '<section class="panel" style="padding:16px;margin:16px 0"><h2>Revenue intelligence</h2><p class="muted">Estimated monthly revenue from open opportunities; not guaranteed. Observed closed cohorts are blended with ten prior observations per stage.</p><div class="kpis"><div class="kpi"><small>Weighted open MRR</small><b>'+money(f.weighted)+'</b></div><div class="kpi"><small>Open MRR</small><b>'+money(f.gross)+'</b></div><div class="kpi"><small>Won MRR</small><b>'+money(f.won)+'</b></div></div>'+f.stages.map(function(r){return '<div class="item"><div style="flex:1"><strong>'+esc(SLABEL[r.id])+'</strong><div class="muted">'+r.wins+' wins / '+r.closed+' closed historical leads</div></div><span>'+Math.round(r.probability*100)+'% · '+money(r.weighted)+'</span></div>';}).join('')+'</section>';
+}
+function openOps(kind){
+  if(!window.kxFetch){toast('Available in the desktop app');return;}
+  window.kxFetch('GET','/api/desktop/'+kind).then(function(r){
+    var rows=r.items||[], proposals=kind==='proposals';
+    var body=rows.map(function(x){var buttons=proposals&&x.status==='pending'?'<button type="button" class="btn sm" data-act="proposal-approve" data-id="'+esc(x.id)+'">Approve</button><button type="button" class="btn sm" data-act="proposal-reject" data-id="'+esc(x.id)+'">Reject</button>':!proposals&&x.status==='applied'?'<button type="button" class="btn sm" data-act="history-undo" data-id="'+esc(x.id)+'">Undo</button>':'';
+      return '<div class="item" style="flex-wrap:wrap"><div style="flex:1;min-width:140px"><strong>'+esc(x.title||x.id)+'</strong><div class="muted">'+esc(x.status)+' · '+esc(x.at||'')+'</div>'+(proposals?'<pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto">'+esc(JSON.stringify(x.actions||[],null,2))+'</pre>':'')+'</div>'+buttons+'</div>';}).join('');
+    var d=$('#dlg');d.classList.remove('narrow');d.innerHTML='<div class="dh"><h2>'+(proposals?'Agent approval center':'Saved change history')+'</h2><button class="iconbtn" type="button" data-act="close-dlg" aria-label="Close">'+ic('x',20)+'</button></div><div class="db">'+(proposals?'<p class="muted">Agents submit proposals to /api/proposals. Review exact actions before approval. Existing direct integration remains available unless approval mode is enabled.</p><button class="btn" type="button" data-act="approval-mode">'+(r.requireApproval?'Disable':'Enable')+' required approval</button>':'<p class="muted">Undo restores saved records only when they have not changed since the original operation.</p>')+(body||'<p class="empty">No entries yet.</p>')+'</div>';if(!d.open)d.showModal();
+  }).catch(function(){toast('Could not load records');});
+}
+function editStageLabels(){
+  topDialog('<form><div class="dh"><h2>Customize pipeline labels</h2></div><div class="db"><p class="muted">Rename the existing stages without changing their sales logic.</p>'+STAGES.map(function(s){return '<div class="field"><label for="stage-'+s.id+'">'+esc(s.id)+'</label><input id="stage-'+s.id+'" name="'+s.id+'" value="'+esc(s.label)+'" required maxlength="40"></div>';}).join('')+'</div><div class="df"><button type="button" class="btn" data-act="close-dlg">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>').then(function(fd){if(!fd)return;var labels={};STAGES.forEach(function(s){labels[s.id]=String(fd.get(s.id)||'').trim()||s.label;});state.settings.stageLabels=labels;applyStageLabels();persist('settings/main',state.settings);refresh();toast('Stage labels saved');});
+}
+var originalStageLabels=STAGES.map(function(s){return s.label;});
+function applyStageLabels(){STAGES.forEach(function(s,i){var label=state.settings.stageLabels&&state.settings.stageLabels[s.id];s.label=typeof label==='string'&&label.trim()?label.slice(0,40):originalStageLabels[i];SLABEL[s.id]=s.label;});}
+
 function viewMission(){
   var r=opportunityReport(allLeads(),state.settings,Date.now()), labels={due:'Due follow-ups',stalled:'Needs review',verify:'Verify first',ready:'Ready to review',missing:'Missing contact',duplicates:'Possible duplicates'};
   var cards=Object.keys(labels).map(function(k){return '<section class="panel" style="padding:16px"><span class="muted">'+esc(labels[k])+'</span><h2 style="margin:8px 0 0">'+r.counts[k]+'</h2></section>';}).join('');
   function row(x){return '<div class="item"><div style="flex:1;min-width:0"><strong>'+esc(x.business||'Unnamed lead')+'</strong><div class="muted">'+esc(x.reason)+'</div></div><button type="button" class="btn sm" data-act="open-lead" data-id="'+esc(x.id)+'">Review lead</button></div>';}
-  return head('Mission control','Your next best actions, based on recorded data. No messages are sent automatically.','')+'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:16px">'+cards+'</div><section class="panel" style="padding:16px;margin-bottom:16px"><h2>Prioritized actions</h2><p class="muted">Showing up to 100 actions. Excludes closed, suppressed and example leads.</p>'+(r.actions.slice(0,100).map(row).join('')||'<p class="muted">No actions need attention.</p>')+'</section><section class="panel" style="padding:16px"><h2>Data quality</h2><p class="muted">Possible duplicates are flagged, never merged automatically.</p>'+(r.issues.slice(0,100).map(row).join('')||'<p class="muted">No issues detected by these checks.</p>')+'</section>';
+  return head('Mission control','Your next best actions, based on recorded data. No messages are sent automatically.','')+releaseControls()+forecastPanel()+'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:16px">'+cards+'</div><section class="panel" style="padding:16px;margin-bottom:16px"><h2>Prioritized actions</h2><p class="muted">Showing up to 100 actions. Excludes closed, suppressed and example leads.</p>'+(r.actions.slice(0,100).map(row).join('')||'<p class="muted">No actions need attention.</p>')+'</section><section class="panel" style="padding:16px"><h2>Data quality</h2><p class="muted">Possible duplicates are flagged, never merged automatically.</p>'+(r.issues.slice(0,100).map(row).join('')||'<p class="muted">No issues detected by these checks.</p>')+'</section>';
 }
 function opportunityReport(leads,settings,asOf){
   var nowMs=Number(asOf), day=86400000, max=Number(settings.maxTouches)||4, gap=Number(settings.gap)||3;
@@ -1718,7 +1754,7 @@ function openSettings(){
 }
 function submitSettings(e){
   e.preventDefault();var fd=new FormData(e.target),num=function(k,def,mn,mx){var v=parseInt(fd.get(k),10);return isNaN(v)?def:Math.min(mx,Math.max(mn,v));};
-  state.settings={goal:num('goal',30,1,500),price:num('price',97,0,100000),gap:num('gap',3,1,30),maxTouches:num('maxTouches',4,1,10)};
+  state.settings=Object.assign({},state.settings,{goal:num('goal',30,1,500),price:num('price',97,0,100000),gap:num('gap',3,1,30),maxTouches:num('maxTouches',4,1,10)});
   persist('settings/main',state.settings);$('#dlg').close();refresh();toast('Settings saved');
 }
 function openScript(id){
@@ -2165,6 +2201,11 @@ document.addEventListener('click',function(e){
   else if(a==='pl-saveview'){topDialog('<form method="dialog"><div class="dh"><h2>Save this view</h2></div><div class="db"><div class="field"><label for="pv-n">Name</label><input id="pv-n" name="name" required maxlength="30" autocomplete="off" placeholder="Hot Facebook leads"></div><p class="muted" style="margin-top:8px">Saves the current stage, channel, sort and search. Stored on this computer.</p></div><div class="df"><button class="btn" type="button" data-act="close-dlg">Cancel</button><button class="btn primary" type="submit">Save view</button></div></form>').then(function(fd){if(!fd)return;var nm=String(fd.get('name')||'').trim();if(!nm)return;var v=plViews();v.push({name:nm,stage:state.plStage||'',channel:state.f.channel,sort:state.plSort||'urgent',q:state.plQ||''});plViewsSave(v);plRefresh();toast('View saved');});setTimeout(function(){var i=$('#pv-n');if(i)i.focus();},40);}
   else if(a==='pl-view'){var pv=plViews()[Number(el.dataset.i)];if(pv){state.plStage=pv.stage||undefined;state.f.channel=pv.channel||'all';state.plSort=pv.sort;state.plQ=pv.q;mount();}}
   else if(a==='pl-delview'){var pv2=plViews();pv2.splice(Number(el.dataset.i),1);plViewsSave(pv2);plRefresh();}
+  else if(a==='agent-center'){openOps('proposals');}
+  else if(a==='history-center'){openOps('history');}
+  else if(a==='stage-labels'){editStageLabels();}
+  else if(a==='approval-mode'){window.kxFetch('POST','/api/desktop/approval-mode',{}).then(function(){openOps('proposals');}).catch(function(){toast('Could not update approval mode');});}
+  else if(['proposal-approve','proposal-reject','history-undo'].indexOf(a)>=0){var kind=a==='history-undo'?'history':'proposals';askConfirm('Confirm change','This will change saved CRM records.','Confirm').then(function(ok){if(!ok)return;window.kxFetch('POST','/api/desktop/'+kind+'/'+encodeURIComponent(id),{action:a}).then(function(){openOps(kind);toast('Change saved');}).catch(function(e){toast(e.message||'Change rejected');});});}
   else if(a==='workspace-edit'&&l){editWorkspace(l);}
   else if(a==='contact-stop'&&l){askConfirm(l.doNotContact?'Allow contact again?':'Suppress contact?','Only change this if the prospect has explicitly agreed to further contact.','Confirm').then(function(ok){if(ok)act(id,function(x){x.doNotContact=!x.doNotContact;if(x.doNotContact)x.nextFollowUp=null;ev(x,'note',x.doNotContact?'Contact suppressed':'Contact permission restored');return x;},'Contact preference saved');});}
   else if(a==='add-note'&&l){topDialog('<form method="dialog"><div class="dh"><h2>Note for '+esc(l.business)+'</h2></div><div class="db"><div class="field"><label for="nt-t">What happened?</label><textarea id="nt-t" name="t" required rows="4" placeholder="Owner said to call back Thursday"></textarea></div></div><div class="df"><button class="btn" type="button" data-act="close-dlg">Cancel</button><button class="btn primary" type="submit">Add note</button></div></form>').then(function(fd){if(!fd)return;var t=String(fd.get('t')||'').trim();if(!t)return;act(id,function(x){x.notes=(x.notes?x.notes+'\n':'')+t;ev(x,'note','Note: '+t.slice(0,140));return x;},'Note added');});setTimeout(function(){var i=$('#nt-t');if(i)i.focus();},40);}
@@ -2269,7 +2310,7 @@ async function boot(){
   state.db.collection('leads').onSnapshot(function(snap){state.leads=ingest(state.leads,snap,'leads/',function(o){if(!o.events)o.events=[];});state.ready.leads=true;if(allReady())clearTimeout(timer);afterData();},fail('leads'));
   state.db.collection('scripts').onSnapshot(function(snap){state.scripts=ingest(state.scripts,snap,'scripts/');state.ready.scripts=true;if(allReady())clearTimeout(timer);afterData();},fail('scripts'));
   state.db.collection('bridge').onSnapshot(function(snap){var m=new Map();snap.docs.forEach(function(d){m.set(d.id,clone(d.data()));});state.bridge.forEach(function(v,k){if((pending.get('bridge/'+k)||0)>0)m.set(k,v);});state.bridge=m;if(state.route==='bridge')bridgeLog();},function(){});
-  state.db.doc('settings/main').onSnapshot(function(snap){if(snap.exists&&!(pending.get('settings/main')>0))state.settings=Object.assign({},DEFAULTS,clone(snap.data()));state.ready.settings=true;if(allReady())clearTimeout(timer);afterData();},fail('settings'));
+  state.db.doc('settings/main').onSnapshot(function(snap){if(snap.exists&&!(pending.get('settings/main')>0))state.settings=Object.assign({},DEFAULTS,clone(snap.data()));applyStageLabels();state.ready.settings=true;if(allReady())clearTimeout(timer);afterData();},fail('settings'));
 }
 boot();
 })();

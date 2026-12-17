@@ -30,7 +30,7 @@ function dueCount() {
   const sod = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
   const t0 = sod(new Date()); let n = 0;
   for (const { data: l } of srv.store.list('leads')) {
-    if (!l.nextFollowUp || ['won', 'lost', 'queued'].includes(l.stage)) continue;
+    if (l.doNotContact || !l.nextFollowUp || ['won', 'lost', 'queued'].includes(l.stage)) continue;
     if (t0 - sod(l.nextFollowUp) >= 0) n++;
   }
   return n;
@@ -116,7 +116,7 @@ async function start() {
   win.once('ready-to-show', () => { if (!(startHidden && trayOn())) win.show(); });
   setupTray();
   win.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(base)) { e.preventDefault(); openExternal(url); } });
+  win.webContents.on('will-navigate', (e, url) => { if (new URL(url).origin !== base) { e.preventDefault(); openExternal(url); } });
   win.on('close', (e) => {
     if (!quitting && tray && trayOn()) {
       e.preventDefault(); win.hide();

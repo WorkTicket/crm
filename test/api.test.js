@@ -15,7 +15,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('page with ui token', (await j('/', { headers: U })).s === 200);
   ok('grok key cannot use db', (await j('/api/db/leads', { headers: G })).s === 401);
   ok('foreign origin blocked', (await j('/api/db/leads', { headers: Object.assign({ Origin: 'https://evil.example' }, U) })).s === 403);
-  ok('rebinding host blocked', (await j('/api/brief', { headers: Object.assign({ Host: 'evil.example' }, G) })).s === 401);
+  const badHost=await new Promise((resolve,reject)=>{const q=require('http').get(B+'/api/brief',{headers:{Host:'evil.example',Authorization:'Bearer '+KEY}},r=>{r.resume();resolve(r.statusCode);});q.on('error',reject);});
+  ok('rebinding host blocked',badHost===401);
   // seed via UI db
   await j('/api/db/leads/a1', { method: 'PUT', headers: U, body: JSON.stringify({ id: 'a1', business: 'Alpha Roofing', city: 'Austin TX', trade: 'Roofing', channel: 'facebook', stage: 'queued', site: 'none', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), touches: 0, events: [] }) });
   const br = await j('/api/brief', { headers: G });

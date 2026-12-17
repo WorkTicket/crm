@@ -1,6 +1,7 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { Store } = require('./store');
+const { Operations } = require('./operations');
 const makeCore = require('./core.generated');
 const { startInbox } = require('./inbox');
 const VERSION = require('../package.json').version;
@@ -15,6 +16,7 @@ const FONTS = new Set(['inter.woff2', 'space-grotesk.woff2']);
 async function startServer(o) {
   const { dir, grokDir, cfg, uiToken, rendererDir } = o;
   const store = new Store(dir);
+  const ops = new Operations(store);
   const state = { leads: store.get('leads'), scripts: store.get('scripts'), bridge: store.get('bridge'), settings: null };
   const core = makeCore(state);
   const inboxDir = path.join(grokDir, 'inbox'), briefPath = path.join(grokDir, 'brief.json');
@@ -41,19 +43,21 @@ async function startServer(o) {
     if (opts.dry) return { status: 200, body: { ok: true, dry_run: true, batch: bid || null, would_apply: ok, skipped: sk, errors: er, rows } };
     if (bid && store.get('bridge').has(bid) && !opts.force) return { status: 409, body: { ok: false, error: 'Batch "' + bid + '" was already applied. Use a new batch id, or add ?force=1 to apply it again.' } };
     if (!ok) return { status: 200, body: { ok: true, applied: 0, skipped: sk, errors: er, rows, note: 'Nothing to apply.' } };
+    const changes=[];
     c.touched.forEach(id => {
       const l = c.pool.get(id);
       for (let i = c.evLen[id] || 0; i < (l.events || []).length; i++) l.events[i].via = via;
-      store.put('leads', id, l);
+      changes.push({col:'leads',id,after:l});
     });
-    c.newScripts.forEach(sc => store.put('scripts', sc.id, sc));
+    c.newScripts.forEach(sc => changes.push({col:'scripts',id:sc.id,after:sc}));
     const types = {}; res.rows.forEach(r => { if (r.s === 'ok') types[r.t] = (types[r.t] || 0) + 1; });
     const rid = (bid && !store.get('bridge').has(bid)) ? bid : (bid || 'batch') + '-' + core.uid();
-    store.put('bridge', rid, { at: core.nowISO(), via, ok, skipped: sk, errors: er, types, channel: opts.channel || 'api' });
+    changes.push({col:'bridge',id:rid,after:{ at: core.nowISO(), via, ok, skipped: sk, errors: er, types, channel: opts.channel || 'api' }});
+    ops.record(changes,'Agent batch '+rid);
     return { status: 200, body: { ok: true, batch: rid, applied: ok, skipped: sk, errors: er, rows } };
   }
 
-  const inbox = startInbox({ grokDir, store, applyBatch, buildBrief: () => { sync(); return core.buildBrief(false); }, instructions });
+  const inbox = startInbox({ grokDir, store, applyBatch: (text,opts)=>{if(cfg.requireApproval){try{return {status:200,body:{ok:true,pending:true,id:ops.propose(core.parseBridge(text))}};}catch(e){return {status:400,body:{ok:false,error:e.message}};}}return applyBatch(text,opts);}, buildBrief: () => { sync(); return core.buildBrief(false); }, instructions });
   store.onChange = col => { if (col !== 'bridge') inbox.scheduleBrief(); };
 
   function send(res, status, body, type) {
@@ -73,6 +77,8 @@ async function startServer(o) {
     openapi: '3.0.3', info: { title: 'Kinexis CRM API', version: VERSION }, servers: [{ url: publicBase() }],
     components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } }, security: [{ bearer: [] }],
     paths: {
+      '/api/proposals': { post: { summary: 'Submit proposed actions for human approval' } },
+      '/api/forecast': { get: { summary: 'Calibrated pipeline forecast' } },
       '/api/opportunities': { get: { summary: 'Prioritized actions and data quality' } },
       '/api/brief': { get: { summary: 'Daily brief', parameters: [{ name: 'full', in: 'query', schema: { type: 'string', enum: ['0', '1'] } }] } },
       '/api/leads': { get: { summary: 'Search leads', parameters: ['stage', 'channel', 'q', 'limit'].map(n => ({ name: n, in: 'query', schema: { type: 'string' } })) } },
@@ -129,13 +135,32 @@ async function startServer(o) {
       if (id && m === 'PUT') {
         let data; try { data = JSON.parse(await readBody(req, 512 * 1024)); } catch (e) { return send(res, e.status || 400, { error: 'Bad body' }); }
         if (!data || typeof data !== 'object' || Array.isArray(data)) return send(res, 400, { error: 'Expected an object' });
-        store.put(col, id, data); return send(res, 200, { ok: true });
+        if(col==='leads'||col==='scripts'||col==='settings')ops.record([{col,id,after:data}],'Save '+col+' '+id);else store.put(col,id,data);return send(res, 200, { ok: true });
       }
-      if (id && m === 'DELETE') { store.del(col, id); return send(res, 200, { ok: true }); }
+      if (id && m === 'DELETE') { if(col==='leads'||col==='scripts'||col==='settings')ops.record([{col,id,after:null}],'Delete '+col+' '+id);else store.del(col, id); return send(res, 200, { ok: true }); }
       return send(res, 405, { error: 'Method not allowed' });
     }
     if (p.startsWith('/api/desktop/')) {
       if (!ui) return send(res, 401, { error: 'Unauthorized' });
+      if(p==='/api/desktop/history'&&m==='GET')return send(res,200,{items:ops.list('history').slice(0,100).map(({delta,...r})=>r)});
+      if(p==='/api/desktop/proposals'&&m==='GET')return send(res,200,{items:ops.list('proposals').slice(0,100),requireApproval:!!cfg.requireApproval});
+      if(p==='/api/desktop/approval-mode'&&m==='POST'){cfg.requireApproval=!cfg.requireApproval;cfg.save();return send(res,200,{ok:true});}
+      const match=p.match(/^\/api\/desktop\/(history|proposals)\/([a-f0-9-]+)$/);
+      if(match&&m==='POST'){
+        try{
+          const b=JSON.parse(await readBody(req,10000)), id=match[2];
+          if(match[1]==='history'&&b.action==='history-undo'){ops.undo(id);return send(res,200,{ok:true});}
+          const proposal=store.get('proposals').get(id);
+          if(!proposal||proposal.status!=='pending')throw Error('Proposal is no longer pending');
+          if(b.action!=='proposal-approve'&&b.action!=='proposal-reject')throw Error('Invalid action');
+          if(b.action==='proposal-approve'){
+            const payload=JSON.stringify({batch:'proposal-'+id,source:proposal.title,actions:proposal.actions});
+            const dry=applyBatch(payload,{dry:true});if(dry.status!==200||dry.body.errors)throw Error('Proposal has invalid actions; reject and resubmit');
+            const applied=applyBatch(payload,{via:'Approved agent'});if(applied.status!==200)throw Error(applied.body.error||'Approval failed');
+          }
+          store.transaction([{col:'proposals',id,after:{...proposal,status:b.action==='proposal-approve'?'approved':'rejected',resolvedAt:new Date().toISOString()}}]);return send(res,200,{ok:true});
+        }catch(e){return send(res,409,{error:e.message});}
+      }
       if (p === '/api/desktop/info' && m === 'GET') return send(res, 200, { baseUrl: baseUrl(), port, key: cfg.key, allowRemote: cfg.allowRemote, publicUrl: cfg.publicUrl, inboxDir, briefPath, dataDir: dir, grokDir, backupsDir: store.backups, version: VERSION, platform: process.platform });
       if (p === '/api/desktop/config' && m === 'POST') {
         let b; try { b = JSON.parse(await readBody(req, 10000)); } catch (e) { return send(res, 400, { error: 'Bad body' }); }
@@ -158,6 +183,7 @@ async function startServer(o) {
     if (p.startsWith('/api/')) {
       if (!grokOk) return send(res, 401, { error: 'Unauthorized. Send the header Authorization: Bearer <API key>.' });
       if (p === '/api/health' && m === 'GET') { sync(); return send(res, 200, { ok: true, app: 'Kinexis CRM', version: VERSION, leads: store.get('leads').size, scripts: store.get('scripts').size }); }
+      if(p==='/api/forecast'&&m==='GET'){sync();return send(res,200,core.revenueForecast(Array.from(state.leads.values()),state.settings));}
       if (p === '/api/opportunities' && m === 'GET') { sync(); return send(res, 200, core.opportunityReport(Array.from(state.leads.values()), state.settings, Date.now())); }
       if (p === '/api/brief' && m === 'GET') { sync(); return send(res, 200, core.buildBrief(url.searchParams.get('full') === '1'), 'application/json; charset=utf-8'); }
       if (p === '/api/instructions' && m === 'GET') return send(res, 200, instructions());
@@ -176,8 +202,10 @@ async function startServer(o) {
       }
       mm = p.match(/^\/api\/leads\/([^/]+)$/);
       if (mm && m === 'GET') { const l = store.get('leads').get(decodeURIComponent(mm[1])); return l ? send(res, 200, l) : send(res, 404, { error: 'No lead with that id' }); }
+      if(p==='/api/proposals'&&m==='POST'){try{const b=JSON.parse(await readBody(req,1024*1024));return send(res,201,{ok:true,id:ops.propose(b)});}catch(e){return send(res,400,{error:e.message});}}
       if (p === '/api/actions' && m === 'POST') {
         let text; try { text = await readBody(req, 1024 * 1024); } catch (e) { return send(res, e.status || 400, { ok: false, error: 'Body too large' }); }
+        if(cfg.requireApproval&&who==='grok'&&url.searchParams.get('dry_run')!=='1'){try{return send(res,202,{ok:true,pending:true,id:ops.propose(core.parseBridge(text))});}catch(e){return send(res,400,{error:e.message});}}
         const r = applyBatch(text, { via: 'Grok', channel: 'api', dry: url.searchParams.get('dry_run') === '1', force: url.searchParams.get('force') === '1' });
         return send(res, r.status, r.body);
       }
