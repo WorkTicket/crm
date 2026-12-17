@@ -4,6 +4,7 @@ const path = require('path'), fs = require('fs'), crypto = require('crypto');
 
 app.setName('Kinexis CRM');
 const SMOKE = process.env.KX_SMOKE === '1';
+if (SMOKE && process.env.KX_SMOKE_DATA) app.setPath('userData',process.env.KX_SMOKE_DATA);
 if (!SMOKE && !app.requestSingleInstanceLock()) { app.quit(); }
 
 let win = null, srv = null, cfgRef = null, lastKey = '', tray = null, quitting = false;
@@ -128,10 +129,26 @@ async function start() {
   await win.loadURL(base + '/');
   if (!SMOKE) { setTimeout(checkReminders, 8000); setInterval(checkReminders, 30 * 60 * 1000); setInterval(updateTray, 60 * 1000); }
   if (SMOKE) {
-    setTimeout(async () => {
-      const info = await win.webContents.executeJavaScript("JSON.stringify({title:document.title,hasDesktop:typeof window.desktop,nav:document.querySelectorAll('#sideNav a').length,font:getComputedStyle(document.body).fontFamily.slice(0,20)})");
-      console.log('SMOKE ' + info); app.quit();
-    }, 2500);
+    const errors=[];
+    win.webContents.on('console-message',(_e,level,message)=>{if(level>=3)errors.push(message);});
+    try {
+      const report=await win.webContents.executeJavaScript(`(async()=>{
+        const pause=ms=>new Promise(r=>setTimeout(r,ms));
+        for(let i=0;i<60&&!document.querySelector('#sideNav a');i++)await pause(100);
+        const routes=['today','pipeline','leads','insights','scripts','bridge','mission'], checked=[];
+        for(const theme of ['light','dark']){
+          localStorage.setItem('kx-theme',theme);document.documentElement.setAttribute('data-theme',theme);
+          for(const route of routes){
+            location.hash='#'+route;await pause(250);
+            if(!document.querySelector('#view h1'))throw Error('Missing screen '+route);
+            checked.push(theme+':'+route);
+          }
+        }
+        return {checked,title:document.title};
+      })()`);
+      if(errors.length)throw Error(errors.join('\n'));
+      console.log('SMOKE '+JSON.stringify(report));app.exit(0);
+    }catch(e){console.error('SMOKE FAILED',e);app.exit(1);}
   }
 }
 app.on('second-instance', showWin);

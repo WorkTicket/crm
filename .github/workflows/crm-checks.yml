@@ -30,6 +30,11 @@ jobs:
       - run: node --check main.js
       - run: node --check server/index.js
       - run: node --check server/store.js
+      - name: Desktop smoke checks (light and dark)
+        if: runner.os == 'Linux'
+        run: |
+          export KX_SMOKE=1 KX_SMOKE_DATA="$(mktemp -d)" KX_GROK="$(mktemp -d)"
+          timeout 90s xvfb-run -a npx electron . --no-sandbox
   package-windows:
     needs: test
     runs-on: windows-latest

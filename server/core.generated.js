@@ -70,6 +70,49 @@ function sentToday(){return countEv('sent',sod(new Date()).getTime());}
 function allLeads(){return Array.from(state.leads.values());}
 function cnt(a,k){return a.filter(function(l){return l[k];}).length;}
 function grp(list,fn){var m=new Map();list.forEach(function(l){var k=fn(l);if(k==null||k==='')return;if(!m.has(k))m.set(k,[]);m.get(k).push(l);});return Array.from(m.entries()).map(function(e){var a=e[1];return {key:e[0],n:a.length,rep:cnt(a,'repliedAt'),pre:cnt(a,'previewAt'),call:cnt(a,'callAt'),won:cnt(a,'wonAt')};});}
+function revenueForecast(leads,settings){
+  var ids=['queued','contacted','replied','preview','call'], defaults=[.02,.05,.2,.4,.7], reached=['createdAt','contactedAt','repliedAt','previewAt','callAt'];
+  var real=leads.filter(function(l){return l&&!l.example;}), closed=real.filter(function(l){return l.stage==='won'||l.stage==='lost';});
+  function val(l){var n=Number(l.value==null?settings.price:l.value);return Number.isFinite(n)&&n>=0?n:0;}
+  var stages=ids.map(function(id,i){
+    var cohort=closed.filter(function(l){return l[reached[i]];});
+    var wins=cohort.filter(function(l){return l.stage==='won';}).length;
+    var probability=(wins+10*defaults[i])/(cohort.length+10);
+    var open=real.filter(function(l){return l.stage===id&&!l.doNotContact;});
+    var gross=open.reduce(function(n,l){return n+val(l);},0);
+    return {id:id,closed:cohort.length,wins:wins,probability:probability,open:open.length,gross:gross,weighted:gross*probability};
+  });
+  return {stages:stages,weighted:stages.reduce(function(n,r){return n+r.weighted;},0),gross:stages.reduce(function(n,r){return n+r.gross;},0),won:real.filter(function(l){return l.stage==='won';}).reduce(function(n,l){return n+val(l);},0)};
+}
+function opportunityReport(leads,settings,asOf){
+  var nowMs=Number(asOf), day=86400000, max=Number(settings.maxTouches)||4, gap=Number(settings.gap)||3;
+  var rows=[], issues=[], keys=new Map(), counts={due:0,stalled:0,verify:0,ready:0,missing:0,duplicates:0};
+  function date(v){return v?new Date(v).getTime():NaN;}
+  function norm(v){return String(v||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'');}
+  function flag(l,reason){issues.push({id:l.id,business:l.business,reason:reason});}
+  leads.filter(function(l){return l&&!l.example;}).forEach(function(l){
+    var phone=String(l.phone||'').replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
+    var link=String(l.fbUrl||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^(www\.|m\.)/,'').replace(/\/$/,'');
+    var match=[phone.length>=10?'phone:'+phone:'',link&&link!=='facebook.com'?'link:'+link:'',norm(l.business)&&norm(l.city)?'name:'+norm(l.business)+':'+norm(l.city):''];
+    var dup=false;match.filter(Boolean).forEach(function(k){if(keys.has(k)&&keys.get(k)!==l.id)dup=true;else keys.set(k,l.id);});
+    if(dup){counts.duplicates++;flag(l,'Possible duplicate; review before merging');}
+    if(!l.business||!l.city)flag(l,'Missing business name or city');
+    if(l.verifiedAt&&nowMs-date(l.verifiedAt)>90*day)flag(l,'Qualification evidence is over 90 days old');
+    if(l.stage==='won'||l.stage==='lost'||l.doNotContact)return;
+    var contact=l.channel==='text'?phone.length>=10:/^(facebook\.com|fb\.com|fb\.me|m\.me|messenger\.com)\/.+/.test(link);
+    var age=(nowMs-date(l.updatedAt||l.createdAt))/day, due=date(l.nextFollowUp)<=nowMs;
+    var kind,reason,score;
+    if(!contact){kind='missing';reason='Add a usable contact channel';score=10;}
+    else if(l.stage==='queued'&&(!l.site||l.site==='unknown'||!l.source||!l.verifiedAt||!Number.isFinite(date(l.verifiedAt))||nowMs-date(l.verifiedAt)>90*day)){kind='verify';reason='Verify website status and source before outreach';score=20;}
+    else if(l.stage==='contacted'&&Number(l.touches)>=max){kind='stalled';reason='Contact limit reached; review or archive, do not send';score=30;}
+    else if(due){kind='due';reason='Scheduled follow-up is due';score=90+Math.min(9,Math.floor((nowMs-date(l.nextFollowUp))/day));}
+    else if(['replied','preview','call'].indexOf(l.stage)>=0&&age>=gap&&!l.nextFollowUp){kind='stalled';reason='Active opportunity needs a next step';score=80;}
+    else if(l.stage==='queued'){kind='ready';reason='Contact and qualification recorded; review before outreach';score=50;}
+    if(kind){counts[kind]++;rows.push({id:l.id,business:l.business,city:l.city,stage:l.stage,kind:kind,reason:reason,score:score});}
+  });
+  rows.sort(function(a,b){return b.score-a.score||String(a.id).localeCompare(String(b.id));});
+  return {counts:counts,actions:rows,issues:issues};
+}
 function grokPrompt(base,inbox,briefPath){
   var L=[
 'You are the outreach automation for Kinexis Digital, a web design agency that offers free homepage previews to US contractors and home service businesses that have no website or a broken one. You work inside the Kinexis CRM, a desktop app on the owner\'s Windows PC.',
@@ -254,48 +297,5 @@ function buildBrief(full){
   if(full)b.all_leads=L.map(leadRow);
   return JSON.stringify(b,null,2);
 }
-function opportunityReport(leads,settings,asOf){
-  var nowMs=Number(asOf), day=86400000, max=Number(settings.maxTouches)||4, gap=Number(settings.gap)||3;
-  var rows=[], issues=[], keys=new Map(), counts={due:0,stalled:0,verify:0,ready:0,missing:0,duplicates:0};
-  function date(v){return v?new Date(v).getTime():NaN;}
-  function norm(v){return String(v||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'');}
-  function flag(l,reason){issues.push({id:l.id,business:l.business,reason:reason});}
-  leads.filter(function(l){return l&&!l.example;}).forEach(function(l){
-    var phone=String(l.phone||'').replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
-    var link=String(l.fbUrl||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^(www\.|m\.)/,'').replace(/\/$/,'');
-    var match=[phone.length>=10?'phone:'+phone:'',link&&link!=='facebook.com'?'link:'+link:'',norm(l.business)&&norm(l.city)?'name:'+norm(l.business)+':'+norm(l.city):''];
-    var dup=false;match.filter(Boolean).forEach(function(k){if(keys.has(k)&&keys.get(k)!==l.id)dup=true;else keys.set(k,l.id);});
-    if(dup){counts.duplicates++;flag(l,'Possible duplicate; review before merging');}
-    if(!l.business||!l.city)flag(l,'Missing business name or city');
-    if(l.verifiedAt&&nowMs-date(l.verifiedAt)>90*day)flag(l,'Qualification evidence is over 90 days old');
-    if(l.stage==='won'||l.stage==='lost'||l.doNotContact)return;
-    var contact=l.channel==='text'?phone.length>=10:/^(facebook\.com|fb\.com|fb\.me|m\.me|messenger\.com)\/.+/.test(link);
-    var age=(nowMs-date(l.updatedAt||l.createdAt))/day, due=date(l.nextFollowUp)<=nowMs;
-    var kind,reason,score;
-    if(!contact){kind='missing';reason='Add a usable contact channel';score=10;}
-    else if(l.stage==='queued'&&(!l.site||l.site==='unknown'||!l.source||!l.verifiedAt||!Number.isFinite(date(l.verifiedAt))||nowMs-date(l.verifiedAt)>90*day)){kind='verify';reason='Verify website status and source before outreach';score=20;}
-    else if(l.stage==='contacted'&&Number(l.touches)>=max){kind='stalled';reason='Contact limit reached; review or archive, do not send';score=30;}
-    else if(due){kind='due';reason='Scheduled follow-up is due';score=90+Math.min(9,Math.floor((nowMs-date(l.nextFollowUp))/day));}
-    else if(['replied','preview','call'].indexOf(l.stage)>=0&&age>=gap&&!l.nextFollowUp){kind='stalled';reason='Active opportunity needs a next step';score=80;}
-    else if(l.stage==='queued'){kind='ready';reason='Contact and qualification recorded; review before outreach';score=50;}
-    if(kind){counts[kind]++;rows.push({id:l.id,business:l.business,city:l.city,stage:l.stage,kind:kind,reason:reason,score:score});}
-  });
-  rows.sort(function(a,b){return b.score-a.score||String(a.id).localeCompare(String(b.id));});
-  return {counts:counts,actions:rows,issues:issues};
-}
-function revenueForecast(leads,settings){
-  var ids=['queued','contacted','replied','preview','call'], defaults=[.02,.05,.2,.4,.7], reached=['createdAt','contactedAt','repliedAt','previewAt','callAt'];
-  var real=leads.filter(function(l){return l&&!l.example;}), closed=real.filter(function(l){return l.stage==='won'||l.stage==='lost';});
-  function val(l){var n=Number(l.value==null?settings.price:l.value);return Number.isFinite(n)&&n>=0?n:0;}
-  var stages=ids.map(function(id,i){
-    var cohort=closed.filter(function(l){return l[reached[i]];});
-    var wins=cohort.filter(function(l){return l.stage==='won';}).length;
-    var probability=(wins+10*defaults[i])/(cohort.length+10);
-    var open=real.filter(function(l){return l.stage===id&&!l.doNotContact;});
-    var gross=open.reduce(function(n,l){return n+val(l);},0);
-    return {id:id,closed:cohort.length,wins:wins,probability:probability,open:open.length,gross:gross,weighted:gross*probability};
-  });
-  return {stages:stages,weighted:stages.reduce(function(n,r){return n+r.weighted;},0),gross:stages.reduce(function(n,r){return n+r.gross;},0),won:real.filter(function(l){return l.stage==='won';}).reduce(function(n,l){return n+val(l);},0)};
-}
-return {revenueForecast:revenueForecast,opportunityReport:opportunityReport,DEFAULTS:DEFAULTS,SLABEL:SLABEL,SITE:SITE,runBridge:runBridge,parseBridge:parseBridge,buildBrief:buildBrief,leadRow:leadRow,grokPrompt:grokPrompt,uid:uid,clone:clone,nowISO:nowISO,isDue:isDue,lastAct:lastAct,money:money};
+return {DEFAULTS:DEFAULTS,SLABEL:SLABEL,SITE:SITE,runBridge:runBridge,parseBridge:parseBridge,buildBrief:buildBrief,leadRow:leadRow,grokPrompt:grokPrompt,uid:uid,clone:clone,nowISO:nowISO,isDue:isDue,lastAct:lastAct,money:money,opportunityReport:opportunityReport,revenueForecast:revenueForecast};
 };
