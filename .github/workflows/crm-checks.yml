@@ -53,6 +53,9 @@ jobs:
       - run: npm ci
       - run: npm run build:core
       - run: npx electron-builder --win --x64 --publish never
+      - name: Install, launch and reinstall Windows application
+        shell: pwsh
+        run: ./test/windows-install.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: Kinexis-CRM-internal-Windows

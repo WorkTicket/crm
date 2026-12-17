@@ -136,6 +136,17 @@ async function start() {
         const pause=ms=>new Promise(r=>setTimeout(r,ms));
         for(let i=0;i<60&&!document.querySelector('#sideNav a');i++)await pause(100);
         const routes=['today','pipeline','leads','insights','scripts','bridge','mission'], checked=[];
+        for(let i=0;i<80&&!document.querySelector('#view h1');i++)await pause(100);
+        function click(sel){const el=document.querySelector(sel);if(!el)throw Error('Missing control '+sel);el.click();}
+        function formValue(name,value){const el=document.querySelector('#dlgTop [name="'+name+'"]');if(!el)throw Error('Missing field '+name);el.value=value;}
+        function closeTop(){const f=document.querySelector('#dlgTop form');if(!f)throw Error('No dialog form');f.requestSubmit();}
+        location.hash='#pipeline';await pause(300);click('[data-act="cp-create"]');formValue('name','Smoke workflow');formValue('stages','New\\nReview\\nComplete');closeTop();await pause(700);
+        if(!document.querySelector('.cp-board'))throw Error('Custom board missing after creation');
+        click('[data-act="cp-edit"]');formValue('name','Smoke renamed');closeTop();await pause(700);
+        if(!document.querySelector('.cp-panel h2').textContent.includes('Smoke renamed'))throw Error('Pipeline rename failed');
+        click('[data-act="cp-delete"]');await pause(100);closeTop();await pause(700);
+        if(document.querySelector('.cp-board'))throw Error('Empty pipeline deletion failed');
+
         for(const theme of ['light','dark']){
           localStorage.setItem('kx-theme',theme);document.documentElement.setAttribute('data-theme',theme);
           for(const route of routes){
