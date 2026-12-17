@@ -1035,7 +1035,7 @@ function applyReply(l){
 }
 function setStage(l,target,o){
   o=o||{};var t=nowISO();
-  if(target==='lost'){l.stage='lost';l.lostAt=t;l.lostReason=o.reason||'No response';l.nextFollowUp=null;ev(l,'lost','Marked lost: '+l.lostReason+(o.note?' ('+o.note+')':''));return l;}
+  if(target==='lost'){if(o.reason==='Not interested'||o.reason==='Opted out')l.doNotContact=true;l.stage='lost';l.lostAt=t;l.lostReason=o.reason||'No response';l.nextFollowUp=null;ev(l,'lost','Marked lost: '+l.lostReason+(o.note?' ('+o.note+')':''));return l;}
   var idx=SIDS.indexOf(target);
   l.lostAt=null;l.lostReason=null;
   SIDS.forEach(function(id,i){var k=TS[id];if(!k)return;if(i<=idx){if(!l[k])l[k]=t;}else l[k]=null;});
@@ -1048,7 +1048,7 @@ function setStage(l,target,o){
   if(target==='queued'||target==='won')l.nextFollowUp=null;
   return l;
 }
-function isDue(l){return l.nextFollowUp&&l.stage!=='won'&&l.stage!=='lost'&&l.stage!=='queued'&&dayDiff(new Date(),l.nextFollowUp)>=0;}
+function isDue(l){return !l.doNotContact&&l.nextFollowUp&&l.stage!=='won'&&l.stage!=='lost'&&l.stage!=='queued'&&dayDiff(new Date(),l.nextFollowUp)>=0;}
 function lastAct(l){var e=l.events&&l.events.length?l.events[l.events.length-1].at:l.updatedAt;return new Date(e||l.createdAt).getTime();}
 function sentEvents(from,to){var out=[];state.leads.forEach(function(l){(l.events||[]).forEach(function(e){if(e.type==='sent'){var t=new Date(e.at).getTime();if(t>=from&&(to==null||t<to))out.push(e);}});});return out;}
 function countEv(type,from,to){var n=0;state.leads.forEach(function(l){(l.events||[]).forEach(function(e){if(e.type===type){var t=new Date(e.at).getTime();if(t>=from&&(to==null||t<to))n++;}});});return n;}
@@ -1453,7 +1453,7 @@ function viewInsights(){
   var h=head('Insights','Based on the first message sent to each lead in this period.',seg);
   if(!list.length)return h+`<section class="panel"><p class="empty">No contacted leads in this period yet. Log outreach and the numbers will build here.</p></section>`;
   var n=list.length,rep=cnt(list,'repliedAt'),pre=cnt(list,'previewAt'),call=cnt(list,'callAt'),won=cnt(list,'wonAt');
-  var mrr=list.filter(function(l){return l.wonAt;}).reduce(function(s,l){return s+(l.value||state.settings.price);},0);
+  var mrr=list.filter(function(l){return l.wonAt;}).reduce(function(s,l){return s+(l.value==null?state.settings.price:l.value);},0);
   var kp=(function(){
   var pl=[];if(rg!=='all'){var span=Date.now()-cut,pc=cut-span;pl=allLeads().filter(function(l){var t=l.contactedAt&&new Date(l.contactedAt).getTime();return t>=pc&&t<cut;});}
   var dl=function(c,pv,u){if(rg==='all'||pv==null||c==null)return '';var d=c-pv;if(Math.abs(d)<0.5)return '<span class="delta flat">No change vs prior</span>';return '<span class="delta '+(d>0?'up':'down')+'">'+(d>0?'▲ ':'▼ ')+Math.abs(Math.round(d))+(u||'')+' vs prior</span>';};
@@ -1590,7 +1590,7 @@ function saveLead(l,o){
 }
 function act(id,fn,msg){
   var cur=state.leads.get(id);if(!cur)return;
-  var before=clone(cur),next=fn(clone(cur));saveLead(next);
+  var before=clone(cur),next;try{next=fn(clone(cur));}catch(e){toast(e.message||'Action failed');return;}saveLead(next);
   toast(msg,function(){saveLead(before);});
 }
 function advance(l){
@@ -1625,6 +1625,14 @@ function tl(e){
   var icn={sent:'send',reply:'reply',preview:'eye',call:'phone',stage:'flag',won:'check',lost:'x'}[e.type]||'dot';
   return `<li class="tl-${esc(e.type||'x')}"><span class="dot">${ic(icn,13)}</span><span class="tx"><span>${esc(e.text)}</span><small>${fmtDay(e.at)} · ${fmtTime(e.at)}${e.via?' \u00b7 via '+esc(e.via):''}</small></span></li>`;
 }
+function leadWorkspace(l){
+  return '<section class="panel" style="padding:14px"><div class="head-actions" style="justify-content:space-between"><strong>Opportunity workspace</strong><button class="btn sm" type="button" data-act="workspace-edit" data-id="'+esc(l.id)+'">Edit details</button></div><p class="muted" style="margin:8px 0">'+esc(l.workflow||'Website sales')+' · '+esc(l.previewStatus||'Not requested')+'</p><p>'+esc(l.nextAction||'No next action recorded')+'</p>'+(l.previewUrl?'<p class="muted">Preview: '+esc(l.previewUrl)+'</p>':'')+(l.evidenceUrl?'<p class="muted">Evidence: '+esc(l.evidenceUrl)+'</p>':'')+(l.verifiedAt?'<p class="muted">Verified: '+esc(l.verifiedAt)+'</p>':'')+'<button type="button" class="btn sm" data-act="contact-stop" data-id="'+esc(l.id)+'">'+(l.doNotContact?'Contact suppressed — review permission':'Suppress future contact')+'</button></section>';
+}
+function editWorkspace(l){
+  function field(k,label){return '<div class="field"><label for="ws-'+k+'">'+label+'</label><input id="ws-'+k+'" name="'+k+'" maxlength="500" value="'+esc(l[k]||'')+'"></div>';}
+  var states=['Not requested','Requested','In progress','Delivered','Feedback received','Proposal sent','Accepted','Declined'];
+  topDialog('<form><div class="dh"><h2>Opportunity details</h2></div><div class="db">'+field('workflow','Workflow / segment')+field('nextAction','Next action')+'<div class="field"><label for="ws-status">Preview lifecycle</label><select id="ws-status" name="previewStatus">'+states.map(function(v){return '<option'+(v===(l.previewStatus||states[0])?' selected':'')+'>'+v+'</option>';}).join('')+'</select></div>'+field('previewUrl','Preview link')+field('evidenceUrl','Qualification evidence link')+'<div class="field"><label for="ws-date">Last verified date</label><input id="ws-date" type="date" name="verifiedAt" value="'+esc(l.verifiedAt||'')+'"></div></div><div class="df"><button class="btn" type="button" data-act="close-dlg">Cancel</button><button class="btn primary" type="submit">Save details</button></div></form>').then(function(fd){if(!fd)return;act(l.id,function(x){['workflow','nextAction','previewStatus','previewUrl','evidenceUrl','verifiedAt'].forEach(function(k){x[k]=String(fd.get(k)||'').trim();});ev(x,'note','Opportunity details updated');return x;},'Opportunity details saved');});
+}
 function renderDrawer(){
   var l=state.leads.get(state.drawerId),d=$('#dlgDrawer');
   if(!l){if(d.open)d.close();return;}
@@ -1636,6 +1644,7 @@ function renderDrawer(){
   var fb=fbHref(l)?esc(fbHref(l).replace(/^https:\/\/(www\.)?/,'')):'—';
   d.innerHTML=`<div class="dh"><div class="ttl">${avatar(l,44)}<div style="min-width:0"><h2>${esc(l.business)}</h2><p class="muted" style="margin-top:2px">${esc([l.contact,loc(l)].filter(Boolean).join(' · ')||'No details yet')}</p></div></div><button class="iconbtn" type="button" data-act="close-dlg" aria-label="Close">${ic('x',20)}</button></div>
   <div class="db">
+    ${leadWorkspace(l)}
     <div><p class="lbl" style="margin-bottom:6px">Stage</p><div class="stagebar">${STAGES.concat([{id:'lost',label:'Lost'}]).map(function(s){var on=l.stage===s.id;return `<button type="button" data-act="stage" data-id="${esc(l.id)}" data-stage="${s.id}" aria-pressed="${on}" class="${on?'st-'+s.id:''}">${esc(s.label)}</button>`;}).join('')}</div></div>
     <div class="head-actions"><button class="btn primary" type="button" data-act="send" data-id="${esc(l.id)}">${ic('send',16)}Log message sent</button><button class="btn" type="button" data-act="reply" data-id="${esc(l.id)}">${ic('reply',16)}They replied</button>${sc?`<button class="btn" type="button" data-act="copy-script" data-id="${esc(l.id)}">${ic('copy',16)}Copy script</button>`:''}${fbBtn(l,'head')}<button class="btn" type="button" data-act="edit-lead" data-id="${esc(l.id)}">${ic('edit',16)}Edit</button></div>
     ${closed?'':`<div><label class="lbl" for="dFollow">Next follow-up ${l.nextFollowUp?dueChip(l):''}</label><div class="snooze" style="margin-top:6px"><input type="date" id="dFollow" data-field="nextFollowUp" data-id="${esc(l.id)}" value="${toInput(l.nextFollowUp)}"><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="1">+1 day</button><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="3">+3 days</button><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="7">+7 days</button><button class="btn sm ghost" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="0">Clear</button></div></div>`}
@@ -1681,7 +1690,7 @@ function submitLead(e){
   if(!biz){$('#lf-err').hidden=false;$('#lf-b').focus();return;}
   var id=f.dataset.id,l=id?clone(state.leads.get(id)):newLead(),isNew=!id;
   l.business=biz;['contact','trade','city','source','phone','fbUrl','site','channel','notes'].forEach(function(k){l[k]=(fd.get(k)||'').toString().trim();});
-  var vv=fd.get('value');if(vv!==null&&vv!=='')l.value=Number(vv)||0;
+  var vv=fd.get('value');if(vv!==null&&vv!==''){if(!Number.isFinite(Number(vv))||Number(vv)<0){toast('Enter a valid nonnegative monthly value');return;}l.value=Number(vv);}
   var sid=fd.get('scriptId')||'';if(sid!==l.scriptId||!l.scriptName){l.scriptId=sid;var sc=state.scripts.get(sid);l.scriptName=sc?sc.name:'';}
   l.updatedAt=nowISO();
   if(isNew&&fd.get('sent'))applySend(l);
@@ -1736,7 +1745,7 @@ function outBtn(){var n=omQueue(true).length;return '<button class="btn primary"
 function omQueue(raw){
   var L=allLeads(),om=raw?null:state.om,sk=om?om.skipped:{},ch=om?om.ch:'all';
   var due=L.filter(isDue).sort(function(a,b){return new Date(a.nextFollowUp)-new Date(b.nextFollowUp);});
-  var q=L.filter(function(l){return l.stage==='queued';}).sort(function(a,b){return new Date(a.createdAt)-new Date(b.createdAt);});
+  var q=L.filter(function(l){return l.stage==='queued'&&!l.doNotContact;}).sort(function(a,b){return new Date(a.createdAt)-new Date(b.createdAt);});
   return due.concat(q).filter(function(l){return !sk[l.id]&&(ch==='all'||l.channel===ch);});
 }
 function openOutreach(){state.om={skipped:{},ch:'all',sid:''};renderOutreach();}
@@ -1779,7 +1788,7 @@ function openImport(){
   +'<div class="fgrid"><div class="field full"><span class="lbl">Channel for these leads</span><div class="radio-seg"><label><input type="radio" name="channel" value="facebook" checked>Facebook DM</label><label><input type="radio" name="channel" value="text">Text</label></div></div>'
   +'<div class="field"><label for="im-tr">Default trade</label><input id="im-tr" name="trade" autocomplete="off"></div><div class="field"><label for="im-ci">Default city</label><input id="im-ci" name="city" autocomplete="off"></div>'
   +'<div class="field"><label for="im-so">Where you found them</label><input id="im-so" name="source" autocomplete="off"></div>'
-  +'<div class="field"><label for="im-si">Website situation</label><select id="im-si" name="site">'+Object.keys(SITE).map(function(k){return '<option value="'+k+'">'+SITE[k]+'</option>';}).join('')+'</select></div></div></div>'
+  +'<div class="field"><label for="im-si">Website situation</label><select id="im-si" name="site">'+Object.keys(SITE).map(function(k){return '<option value="'+k+'"'+(k==='unknown'?' selected':'')+'>'+SITE[k]+'</option>';}).join('')+'</select></div></div></div>'
   +'<div class="df"><button class="btn" type="button" data-act="close-dlg">Cancel</button><button class="btn primary" id="im-go" type="submit" disabled>Import leads</button></div></form>';
   if(!d.open)d.showModal();setTimeout(function(){var f=$('#im-t');if(f)f.focus();},30);
 }
@@ -1789,7 +1798,7 @@ function submitImport(e){
   rows.forEach(function(o){
     var city=(o.city||fd.get('city')||'').trim(),key=(o.business.trim()+'|'+city).toLowerCase();
     if(have.has(key)){dup++;return;}have.add(key);
-    var l=newLead({business:o.business.trim(),contact:(o.contact||'').trim(),trade:(o.trade||fd.get('trade')||'').trim(),city:city,phone:(o.phone||'').trim(),fbUrl:(o.fbUrl||'').trim(),notes:(o.notes||'').trim(),channel:fd.get('channel')||'facebook',source:(fd.get('source')||'').trim(),site:fd.get('site')||'none'});
+    var l=newLead({business:o.business.trim(),contact:(o.contact||'').trim(),trade:(o.trade||fd.get('trade')||'').trim(),city:city,phone:(o.phone||'').trim(),fbUrl:(o.fbUrl||'').trim(),notes:(o.notes||'').trim(),channel:fd.get('channel')||'facebook',source:(fd.get('source')||'').trim(),site:fd.get('site')||'unknown'});
     l.createdAt=l.updatedAt=new Date(t0+made).toISOString();
     state.leads.set(l.id,l);persist('leads/'+l.id,l);made++;
   });
@@ -1888,7 +1897,7 @@ var BR={
     return 'Added '+biz+(a.sent?' and logged first message':'');
   },
   log_sent:function(a,c){
-    var f=c.find(a);if(f.stage==='won'||f.stage==='lost')throw new Error(f.business+' is '+f.stage+'. Change its stage first.');
+    var f=c.find(a);if(f.doNotContact)throw new Error('Contact suppressed for '+f.business);if(f.stage==='won'||f.stage==='lost')throw new Error(f.business+' is '+f.stage+'. Change its stage first.');
     var sc=(!f.touches&&a.script)?c.script(a.script):null;
     var l=c.edit(f);if(sc){l.scriptId=sc.id;l.scriptName=sc.name;}
     c.at(a,function(){applySend(l);});return 'Message '+l.touches+' logged for '+l.business;
@@ -1928,6 +1937,7 @@ var BR={
     var f=c.find(a),set=a.set;if(!set||typeof set!=='object')throw new Error('set is required');
     if(set.value!=null&&(!Number.isFinite(Number(set.value))||Number(set.value)<0))throw new Error('value must be a nonnegative number');
     var l=c.edit(f),n=0;
+    if(set.doNotContact===true){l.doNotContact=true;l.nextFollowUp=null;n++;}
     ['contact','trade','city','phone','source','notes'].forEach(function(k){if(set[k]!=null){l[k]=String(set[k]).trim();n++;}});
     if(set.facebook!=null){l.fbUrl=String(set.facebook).trim();n++;}
     if(set.website!=null){l.site=brSite(set.website);n++;}
@@ -1984,8 +1994,8 @@ function buildBrief(full){
     totals:{leads:L.length,by_stage:by},
     scripts:Array.from(state.scripts.values()).filter(function(x){return !x.example;}).map(function(x){return {id:x.id,name:x.name,channel:x.channel,body:x.body};}),
     follow_ups_due:L.filter(isDue).sort(function(a,c){return new Date(a.nextFollowUp)-new Date(c.nextFollowUp);}).slice(0,100).map(leadRow),
-    ready_to_message:L.filter(function(l){return l.stage==='queued';}).sort(function(a,c){return new Date(a.createdAt)-new Date(c.createdAt);}).slice(0,100).map(leadRow),
-    open_conversations:L.filter(function(l){return ['replied','preview','call'].indexOf(l.stage)>-1;}).sort(function(a,c){return lastAct(a)-lastAct(c);}).slice(0,100).map(leadRow)};
+    ready_to_message:L.filter(function(l){return l.stage==='queued'&&!l.doNotContact;}).sort(function(a,c){return new Date(a.createdAt)-new Date(c.createdAt);}).slice(0,100).map(leadRow),
+    open_conversations:L.filter(function(l){return !l.doNotContact&&['replied','preview','call'].indexOf(l.stage)>-1;}).sort(function(a,c){return lastAct(a)-lastAct(c);}).slice(0,100).map(leadRow)};
   if(full)b.all_leads=L.map(leadRow);
   return JSON.stringify(b,null,2);
 }
@@ -2061,10 +2071,10 @@ function bridgeApply(){
 document.addEventListener('change',function(e){if(e.target.id==='restore-f'&&e.target.files&&e.target.files[0]){var f=e.target.files[0],r=new FileReader();r.onload=function(){askConfirm('Restore this backup?','This replaces all current leads, scripts and settings. A backup of the current data is saved first.','Restore').then(function(ok){if(!ok)return;var o;try{o=JSON.parse(String(r.result));}catch(x){toast('That file is not a valid backup.');return;}window.kxFetch('POST','/api/desktop/restore',o).then(function(){location.reload();},function(){toast('Restore failed. Is this a Kinexis CRM backup?');});});};r.readAsText(f);}});
 document.addEventListener('input',function(e){if(e.target.id==='bridge-in'){state.br=null;var g=$('#bridge-apply');if(g)g.disabled=true;}});
 /* ---------- export + sample data ---------- */
-function csvCell(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function csvCell(v){v=v==null?'':String(v);if(/^[\s]*[=+@-]/.test(v)||/^[\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function exportCsv(){
   if(!state.dl){toast('Downloads are not available in this view.');return;}
-  var cols=[['Business','business'],['Contact','contact'],['Trade','trade'],['City','city'],['Channel','channel'],['Source','source'],['Phone','phone'],['Facebook','fbUrl'],['Website','site'],['Script','scriptName'],['Stage','stage'],['Messages sent','touches'],['First contacted','contactedAt'],['Replied','repliedAt'],['Preview sent','previewAt'],['Call booked','callAt'],['Won','wonAt'],['Lost','lostAt'],['Lost reason','lostReason'],['Next follow-up','nextFollowUp'],['Monthly value','value'],['Notes','notes']];
+  var cols=[['Business','business'],['Contact','contact'],['Trade','trade'],['City','city'],['Channel','channel'],['Source','source'],['Phone','phone'],['Facebook','fbUrl'],['Website','site'],['Script','scriptName'],['Stage','stage'],['Messages sent','touches'],['First contacted','contactedAt'],['Replied','repliedAt'],['Preview sent','previewAt'],['Call booked','callAt'],['Won','wonAt'],['Lost','lostAt'],['Lost reason','lostReason'],['Next follow-up','nextFollowUp'],['Monthly value','value'],['Notes','notes'],['Do not contact','doNotContact'],['Preview status','previewStatus'],['Preview URL','previewUrl'],['Evidence URL','evidenceUrl'],['Verified at','verifiedAt'],['Next action','nextAction'],['Workflow','workflow']];
   var rows=[cols.map(function(c){return c[0];}).join(',')].concat(allLeads().map(function(l){return cols.map(function(c){return csvCell(l[c[1]]);}).join(',');}));
   state.dl.save({filename:'kinexis-leads-'+toInput(new Date().toISOString())+'.csv',data:rows.join('\n')}).then(function(){toast('Export saved');},function(e){if(e&&e.code!=='declined')toast('Export failed.');});
 }
@@ -2133,7 +2143,7 @@ document.addEventListener('click',function(e){
   else if(a==='add-lead')openLeadForm();
   else if(a==='edit-lead')openLeadForm(id);
   else if(a==='open-lead'){state.drawerId=id;renderDrawer();}
-  else if(a==='send'&&l)act(id,applySend,'Logged message to '+l.business);
+  else if(a==='send'&&l){if(l.doNotContact||l.stage==='won'||l.stage==='lost'){toast('This lead is closed or contact is suppressed.');return;}act(id,applySend,'Logged message to '+l.business);}
   else if(a==='reply'&&l)act(id,applyReply,l.business+' replied');
   else if(a==='adv'&&l)act(id,advance,l.business+' moved forward');
   else if(a==='snooze'&&l){var n=Number(el.dataset.days);act(id,function(x){x.nextFollowUp=n?addDays(n):null;x.updatedAt=nowISO();return x;},n?'Follow-up set for '+fmtDay(addDays(n)):'Follow-up cleared');}
@@ -2152,6 +2162,8 @@ document.addEventListener('click',function(e){
   else if(a==='pl-saveview'){topDialog('<form method="dialog"><div class="dh"><h2>Save this view</h2></div><div class="db"><div class="field"><label for="pv-n">Name</label><input id="pv-n" name="name" required maxlength="30" autocomplete="off" placeholder="Hot Facebook leads"></div><p class="muted" style="margin-top:8px">Saves the current stage, channel, sort and search. Stored on this computer.</p></div><div class="df"><button class="btn" type="button" data-act="close-dlg">Cancel</button><button class="btn primary" type="submit">Save view</button></div></form>').then(function(fd){if(!fd)return;var nm=String(fd.get('name')||'').trim();if(!nm)return;var v=plViews();v.push({name:nm,stage:state.plStage||'',channel:state.f.channel,sort:state.plSort||'urgent',q:state.plQ||''});plViewsSave(v);plRefresh();toast('View saved');});setTimeout(function(){var i=$('#pv-n');if(i)i.focus();},40);}
   else if(a==='pl-view'){var pv=plViews()[Number(el.dataset.i)];if(pv){state.plStage=pv.stage||undefined;state.f.channel=pv.channel||'all';state.plSort=pv.sort;state.plQ=pv.q;mount();}}
   else if(a==='pl-delview'){var pv2=plViews();pv2.splice(Number(el.dataset.i),1);plViewsSave(pv2);plRefresh();}
+  else if(a==='workspace-edit'&&l){editWorkspace(l);}
+  else if(a==='contact-stop'&&l){askConfirm(l.doNotContact?'Allow contact again?':'Suppress contact?','Only change this if the prospect has explicitly agreed to further contact.','Confirm').then(function(ok){if(ok)act(id,function(x){x.doNotContact=!x.doNotContact;if(x.doNotContact)x.nextFollowUp=null;ev(x,'note',x.doNotContact?'Contact suppressed':'Contact permission restored');return x;},'Contact preference saved');});}
   else if(a==='add-note'&&l){topDialog('<form method="dialog"><div class="dh"><h2>Note for '+esc(l.business)+'</h2></div><div class="db"><div class="field"><label for="nt-t">What happened?</label><textarea id="nt-t" name="t" required rows="4" placeholder="Owner said to call back Thursday"></textarea></div></div><div class="df"><button class="btn" type="button" data-act="close-dlg">Cancel</button><button class="btn primary" type="submit">Add note</button></div></form>').then(function(fd){if(!fd)return;var t=String(fd.get('t')||'').trim();if(!t)return;act(id,function(x){x.notes=(x.notes?x.notes+'\n':'')+t;ev(x,'note','Note: '+t.slice(0,140));return x;},'Note added');});setTimeout(function(){var i=$('#nt-t');if(i)i.focus();},40);}
   else if(a==='pl-stage'){state.plStage=el.dataset.v;mount();}
   else if(a==='pl-mode'){state.plMode=el.dataset.v;mount();}
@@ -2174,7 +2186,7 @@ document.addEventListener('click',function(e){
   else if(a==='om-skip'){state.om.skipped[id]=1;renderOutreach();}
   else if(a==='om-copy'){var ta=$('#om-msg');if(ta)copyText(ta.value,'Message');}
   else if(a==='om-reply'&&l){act(id,applyReply,l.business+' replied');renderOutreach();}
-  else if(a==='om-sent'&&l){var sel=$('#om-s'),sid2=sel?sel.value:'';state.om.sid=sid2;act(id,function(x){if(!x.touches&&sid2){var s4=state.scripts.get(sid2);x.scriptId=sid2;x.scriptName=s4?s4.name:'';state.sticky.scriptId=sid2;}return applySend(x);},'Logged. Next up.');renderOutreach();}
+  else if(a==='om-sent'&&l){if(l.doNotContact||l.stage==='lost'||l.stage==='won'){toast('Contact is suppressed or closed');return;}var sel=$('#om-s'),sid2=sel?sel.value:'';state.om.sid=sid2;act(id,function(x){if(!x.touches&&sid2){var s4=state.scripts.get(sid2);x.scriptId=sid2;x.scriptName=s4?s4.name:'';state.sticky.scriptId=sid2;}return applySend(x);},'Logged. Next up.');renderOutreach();}
   else if(a==='theme'){applyTheme(el.dataset.v);el.parentNode.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b===el));});}
   else if(a==='br-brief')bridgeCopy(buildBrief(false),'Brief');
   else if(a==='br-full')bridgeCopy(buildBrief(true),'Full export');

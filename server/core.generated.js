@@ -48,7 +48,7 @@ function applyReply(l){
 }
 function setStage(l,target,o){
   o=o||{};var t=nowISO();
-  if(target==='lost'){l.stage='lost';l.lostAt=t;l.lostReason=o.reason||'No response';l.nextFollowUp=null;ev(l,'lost','Marked lost: '+l.lostReason+(o.note?' ('+o.note+')':''));return l;}
+  if(target==='lost'){if(o.reason==='Not interested'||o.reason==='Opted out')l.doNotContact=true;l.stage='lost';l.lostAt=t;l.lostReason=o.reason||'No response';l.nextFollowUp=null;ev(l,'lost','Marked lost: '+l.lostReason+(o.note?' ('+o.note+')':''));return l;}
   var idx=SIDS.indexOf(target);
   l.lostAt=null;l.lostReason=null;
   SIDS.forEach(function(id,i){var k=TS[id];if(!k)return;if(i<=idx){if(!l[k])l[k]=t;}else l[k]=null;});
@@ -61,7 +61,7 @@ function setStage(l,target,o){
   if(target==='queued'||target==='won')l.nextFollowUp=null;
   return l;
 }
-function isDue(l){return l.nextFollowUp&&l.stage!=='won'&&l.stage!=='lost'&&l.stage!=='queued'&&dayDiff(new Date(),l.nextFollowUp)>=0;}
+function isDue(l){return !l.doNotContact&&l.nextFollowUp&&l.stage!=='won'&&l.stage!=='lost'&&l.stage!=='queued'&&dayDiff(new Date(),l.nextFollowUp)>=0;}
 function lastAct(l){var e=l.events&&l.events.length?l.events[l.events.length-1].at:l.updatedAt;return new Date(e||l.createdAt).getTime();}
 function countEv(type,from,to){var n=0;state.leads.forEach(function(l){(l.events||[]).forEach(function(e){if(e.type===type){var t=new Date(e.at).getTime();if(t>=from&&(to==null||t<to))n++;}});});return n;}
 function sentToday(){return countEv('sent',sod(new Date()).getTime());}
@@ -152,7 +152,7 @@ var BR={
     return 'Added '+biz+(a.sent?' and logged first message':'');
   },
   log_sent:function(a,c){
-    var f=c.find(a);if(f.stage==='won'||f.stage==='lost')throw new Error(f.business+' is '+f.stage+'. Change its stage first.');
+    var f=c.find(a);if(f.doNotContact)throw new Error('Contact suppressed for '+f.business);if(f.stage==='won'||f.stage==='lost')throw new Error(f.business+' is '+f.stage+'. Change its stage first.');
     var sc=(!f.touches&&a.script)?c.script(a.script):null;
     var l=c.edit(f);if(sc){l.scriptId=sc.id;l.scriptName=sc.name;}
     c.at(a,function(){applySend(l);});return 'Message '+l.touches+' logged for '+l.business;
@@ -192,6 +192,7 @@ var BR={
     var f=c.find(a),set=a.set;if(!set||typeof set!=='object')throw new Error('set is required');
     if(set.value!=null&&(!Number.isFinite(Number(set.value))||Number(set.value)<0))throw new Error('value must be a nonnegative number');
     var l=c.edit(f),n=0;
+    if(set.doNotContact===true){l.doNotContact=true;l.nextFollowUp=null;n++;}
     ['contact','trade','city','phone','source','notes'].forEach(function(k){if(set[k]!=null){l[k]=String(set[k]).trim();n++;}});
     if(set.facebook!=null){l.fbUrl=String(set.facebook).trim();n++;}
     if(set.website!=null){l.site=brSite(set.website);n++;}
@@ -246,8 +247,8 @@ function buildBrief(full){
     totals:{leads:L.length,by_stage:by},
     scripts:Array.from(state.scripts.values()).filter(function(x){return !x.example;}).map(function(x){return {id:x.id,name:x.name,channel:x.channel,body:x.body};}),
     follow_ups_due:L.filter(isDue).sort(function(a,c){return new Date(a.nextFollowUp)-new Date(c.nextFollowUp);}).slice(0,100).map(leadRow),
-    ready_to_message:L.filter(function(l){return l.stage==='queued';}).sort(function(a,c){return new Date(a.createdAt)-new Date(c.createdAt);}).slice(0,100).map(leadRow),
-    open_conversations:L.filter(function(l){return ['replied','preview','call'].indexOf(l.stage)>-1;}).sort(function(a,c){return lastAct(a)-lastAct(c);}).slice(0,100).map(leadRow)};
+    ready_to_message:L.filter(function(l){return l.stage==='queued'&&!l.doNotContact;}).sort(function(a,c){return new Date(a.createdAt)-new Date(c.createdAt);}).slice(0,100).map(leadRow),
+    open_conversations:L.filter(function(l){return !l.doNotContact&&['replied','preview','call'].indexOf(l.stage)>-1;}).sort(function(a,c){return lastAct(a)-lastAct(c);}).slice(0,100).map(leadRow)};
   if(full)b.all_leads=L.map(leadRow);
   return JSON.stringify(b,null,2);
 }
