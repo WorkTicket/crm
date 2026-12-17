@@ -17,7 +17,15 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: npm run build:core
       - run: npm test
+      - name: Validate renderer generator
+        if: runner.os == 'Linux'
+        run: |
+          npm run build:renderer
+          npm run build:core
+          npm test
+          git diff --exit-code -- renderer/index.html server/core.generated.js
       - run: node --check main.js
       - run: node --check server/index.js
       - run: node --check server/store.js

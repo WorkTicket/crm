@@ -31,6 +31,7 @@ function scheduleNext(l){
   l.nextFollowUp=addDays(s.gap);
 }
 function applySend(l){
+  if(l.doNotContact||l.stage==='won'||l.stage==='lost')throw new Error('Contact is suppressed or lead is closed');
   l.touches=(l.touches||0)+1;
   if(!l.contactedAt)l.contactedAt=nowISO();
   if(l.stage==='queued')l.stage='contacted';
@@ -47,6 +48,7 @@ function applyReply(l){
   ev(l,'reply','They replied');return l;
 }
 function setStage(l,target,o){
+  if(SIDS.indexOf(target)<0&&target!=='lost')throw new Error('Unknown stage');
   o=o||{};var t=nowISO();
   if(target==='lost'){if(o.reason==='Not interested'||o.reason==='Opted out')l.doNotContact=true;l.stage='lost';l.lostAt=t;l.lostReason=o.reason||'No response';l.nextFollowUp=null;ev(l,'lost','Marked lost: '+l.lostReason+(o.note?' ('+o.note+')':''));return l;}
   var idx=SIDS.indexOf(target);
@@ -164,7 +166,7 @@ var BR={
   },
   set_stage:function(a,c){
     var st=brStage(a.stage);if(!st)throw new Error('Unknown stage "'+a.stage+'"');
-    var f=c.find(a);if(f.stage===st)return {skip:f.business+' is already '+SLABEL[st]};
+    var f=c.find(a);if(f.doNotContact&&st==='contacted'&&f.stage==='queued')throw new Error('Contact suppressed for '+f.business);if(f.stage===st)return {skip:f.business+' is already '+SLABEL[st]};
     if(st==='won'&&a.value!=null&&a.value!==''&&(!Number.isFinite(Number(a.value))||Number(a.value)<0))throw new Error('value must be a nonnegative number');
     var l=c.edit(f);if(st==='won'&&a.value!=null&&a.value!=='')l.value=Number(a.value);
     c.at(a,function(){
@@ -265,12 +267,13 @@ function opportunityReport(leads,settings,asOf){
     var dup=false;match.filter(Boolean).forEach(function(k){if(keys.has(k)&&keys.get(k)!==l.id)dup=true;else keys.set(k,l.id);});
     if(dup){counts.duplicates++;flag(l,'Possible duplicate; review before merging');}
     if(!l.business||!l.city)flag(l,'Missing business name or city');
+    if(l.verifiedAt&&nowMs-date(l.verifiedAt)>90*day)flag(l,'Qualification evidence is over 90 days old');
     if(l.stage==='won'||l.stage==='lost'||l.doNotContact)return;
-    var contact=l.channel==='text'?phone.length>=10:!!link;
+    var contact=l.channel==='text'?phone.length>=10:/^(facebook\.com|fb\.com|fb\.me|m\.me|messenger\.com)\/.+/.test(link);
     var age=(nowMs-date(l.updatedAt||l.createdAt))/day, due=date(l.nextFollowUp)<=nowMs;
     var kind,reason,score;
     if(!contact){kind='missing';reason='Add a usable contact channel';score=10;}
-    else if(l.stage==='queued'&&(!l.site||l.site==='unknown'||!l.source)){kind='verify';reason='Verify website status and source before outreach';score=20;}
+    else if(l.stage==='queued'&&(!l.site||l.site==='unknown'||!l.source||!l.verifiedAt||!Number.isFinite(date(l.verifiedAt))||nowMs-date(l.verifiedAt)>90*day)){kind='verify';reason='Verify website status and source before outreach';score=20;}
     else if(l.stage==='contacted'&&Number(l.touches)>=max){kind='stalled';reason='Contact limit reached; review or archive, do not send';score=30;}
     else if(due){kind='due';reason='Scheduled follow-up is due';score=90+Math.min(9,Math.floor((nowMs-date(l.nextFollowUp))/day));}
     else if(['replied','preview','call'].indexOf(l.stage)>=0&&age>=gap&&!l.nextFollowUp){kind='stalled';reason='Active opportunity needs a next step';score=80;}

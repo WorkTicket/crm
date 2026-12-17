@@ -2,7 +2,7 @@
 const {test}=require('node:test'), assert=require('node:assert/strict');
 const core=require('../server/core.generated')({leads:new Map(),scripts:new Map(),settings:{price:97}});
 const now=Date.parse('2026-12-16T12:00:00Z');
-const lead=(id,extra)=>({id,business:id,city:'Austin',channel:'text',phone:'5125550100',source:'Public listing',site:'none',stage:'queued',updatedAt:'2026-12-10T00:00:00Z',...extra});
+const lead=(id,extra)=>({id,business:id,city:'Austin',channel:'text',phone:'5125550100',source:'Public listing',verifiedAt:'2026-12-01',site:'none',stage:'queued',updatedAt:'2026-12-10T00:00:00Z',...extra});
 test('prioritizes due opportunities and excludes suppressed and examples',()=>{
  const r=core.opportunityReport([lead('ready'),lead('due',{stage:'preview',nextFollowUp:'2026-12-15'}),lead('closed',{stage:'lost'}),lead('stop',{doNotContact:true}),lead('demo',{example:true})],{},now);
  assert.deepEqual(r.actions.map(x=>x.id),['due','ready']);

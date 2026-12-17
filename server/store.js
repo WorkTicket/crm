@@ -19,6 +19,21 @@ class Store {
   parse(text) {
     const o = JSON.parse(text);
     if (!o || typeof o !== 'object' || !o.data) throw new Error('not a CRM data file');
+    if (o.format !== undefined && o.format !== 1) throw new Error('unsupported backup format');
+    if (!Array.isArray(o.data.leads) || !Array.isArray(o.data.scripts)) throw new Error('backup must contain leads and scripts');
+    for (const c of COLS) {
+      if (o.data[c] === undefined) continue;
+      if (!Array.isArray(o.data[c])) throw new Error('invalid collection: ' + c);
+      const ids = new Set();
+      for (const row of o.data[c]) {
+        if (!row || typeof row !== 'object' || row.id == null || !String(row.id).trim()) throw new Error('invalid row in ' + c);
+        const id = String(row.id);
+        if (ids.has(id)) throw new Error('duplicate id in ' + c);
+        ids.add(id);
+        const value = row.data === undefined ? row : row.data;
+        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid record in ' + c);
+      }
+    }
     return o;
   }
   load() {
@@ -52,25 +67,11 @@ class Store {
   }
   restore(o) {
     const parsed = this.parse(JSON.stringify(o));
-    if (parsed.format !== undefined && parsed.format !== 1) throw new Error('unsupported backup format');
-    if (!Array.isArray(parsed.data.leads) || !Array.isArray(parsed.data.scripts)) throw new Error('backup must contain leads and scripts');
-    for (const c of COLS) {
-      if (parsed.data[c] === undefined) continue;
-      if (!Array.isArray(parsed.data[c])) throw new Error('invalid collection: ' + c);
-      const ids = new Set();
-      for (const row of parsed.data[c]) {
-        if (!row || typeof row !== 'object' || row.id == null || !String(row.id).trim()) throw new Error('invalid row in ' + c);
-        const id = String(row.id);
-        if (ids.has(id)) throw new Error('duplicate id in ' + c);
-        ids.add(id);
-        const value = row.data === undefined ? row : row.data;
-        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid record in ' + c);
-      }
-    }
     this.backupNow('before-restore');
     this.fill(parsed.data);
     COLS.forEach(c => { this.ver[c] += 1; });
     this.dirty = true; this.save();
+    if (this.dirty) throw new Error('Restore could not be persisted; pre-restore backup retained');
     if (this.onChange) COLS.forEach(c => this.onChange(c));
     return { leads: this.cols.leads.size, scripts: this.cols.scripts.size };
   }
@@ -93,7 +94,8 @@ class Store {
   flush() { if (this.timer) { clearTimeout(this.timer); this.timer = null; } this.dirty = true; this.save(); }
   backupNow(tag) {
     this.flush();
-    const name = 'crm-' + stamp(new Date()) + '-' + (tag || 'manual') + '.json';
+    if (this.dirty) throw new Error('Backup could not persist current data');
+    const name = 'crm-' + stamp(new Date()) + '-' + require('crypto').randomUUID().slice(0,8) + '-' + (tag || 'manual') + '.json';
     fs.writeFileSync(path.join(this.backups, name), JSON.stringify(this.snapshot()));
     this.prune();
     return name;
