@@ -73,6 +73,7 @@ async function startServer(o) {
     openapi: '3.0.3', info: { title: 'Kinexis CRM API', version: VERSION }, servers: [{ url: publicBase() }],
     components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } }, security: [{ bearer: [] }],
     paths: {
+      '/api/opportunities': { get: { summary: 'Prioritized actions and data quality' } },
       '/api/brief': { get: { summary: 'Daily brief', parameters: [{ name: 'full', in: 'query', schema: { type: 'string', enum: ['0', '1'] } }] } },
       '/api/leads': { get: { summary: 'Search leads', parameters: ['stage', 'channel', 'q', 'limit'].map(n => ({ name: n, in: 'query', schema: { type: 'string' } })) } },
       '/api/leads/{id}': { get: { summary: 'One lead with timeline', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }] } },
@@ -157,6 +158,7 @@ async function startServer(o) {
     if (p.startsWith('/api/')) {
       if (!grokOk) return send(res, 401, { error: 'Unauthorized. Send the header Authorization: Bearer <API key>.' });
       if (p === '/api/health' && m === 'GET') { sync(); return send(res, 200, { ok: true, app: 'Kinexis CRM', version: VERSION, leads: store.get('leads').size, scripts: store.get('scripts').size }); }
+      if (p === '/api/opportunities' && m === 'GET') { sync(); return send(res, 200, core.opportunityReport(Array.from(state.leads.values()), state.settings, Date.now())); }
       if (p === '/api/brief' && m === 'GET') { sync(); return send(res, 200, core.buildBrief(url.searchParams.get('full') === '1'), 'application/json; charset=utf-8'); }
       if (p === '/api/instructions' && m === 'GET') return send(res, 200, instructions());
       if (p === '/api/openapi.json' && m === 'GET') return send(res, 200, openapi());
