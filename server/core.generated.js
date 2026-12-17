@@ -35,7 +35,7 @@ function applySend(l){
   l.touches=(l.touches||0)+1;
   if(!l.contactedAt)l.contactedAt=nowISO();
   if(l.stage==='queued')l.stage='contacted';
-  ev(l,'sent',l.touches===1?'First message sent':'Follow-up '+(l.touches-1)+' sent',{n:l.touches});
+  ev(l,'sent',l.touches===1?'First message sent':'Follow-up '+(l.touches-1)+' sent',{n:l.touches,scriptId:l.scriptId||''});
   scheduleNext(l);return l;
 }
 function applyReply(l){

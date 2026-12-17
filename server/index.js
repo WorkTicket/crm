@@ -142,6 +142,8 @@ async function startServer(o) {
     }
     if (p.startsWith('/api/desktop/')) {
       if (!ui) return send(res, 401, { error: 'Unauthorized' });
+      if(p==='/api/desktop/manual-batch'&&m==='POST'){
+        try{const b=JSON.parse(await readBody(req,1024*1024));if(cfg.requireApproval)return send(res,202,{ok:true,pending:true,id:ops.propose(b.payload)});const r=applyBatch(JSON.stringify(b.payload),{via:'Grok',channel:'manual',force:b.force===true});return send(res,r.status,r.body);}catch(e){return send(res,400,{error:e.message});}}
       if(p==='/api/desktop/history'&&m==='GET')return send(res,200,{items:ops.list('history').slice(0,100).map(({delta,...r})=>r)});
       if(p==='/api/desktop/proposals'&&m==='GET')return send(res,200,{items:ops.list('proposals').slice(0,100),requireApproval:!!cfg.requireApproval});
       if(p==='/api/desktop/approval-mode'&&m==='POST'){cfg.requireApproval=!cfg.requireApproval;cfg.save();return send(res,200,{ok:true});}
