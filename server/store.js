@@ -52,7 +52,21 @@ class Store {
   }
   restore(o) {
     const parsed = this.parse(JSON.stringify(o));
-    if (!parsed.data.leads && !parsed.data.scripts) throw new Error('backup has no leads or scripts');
+    if (parsed.format !== undefined && parsed.format !== 1) throw new Error('unsupported backup format');
+    if (!Array.isArray(parsed.data.leads) || !Array.isArray(parsed.data.scripts)) throw new Error('backup must contain leads and scripts');
+    for (const c of COLS) {
+      if (parsed.data[c] === undefined) continue;
+      if (!Array.isArray(parsed.data[c])) throw new Error('invalid collection: ' + c);
+      const ids = new Set();
+      for (const row of parsed.data[c]) {
+        if (!row || typeof row !== 'object' || row.id == null || !String(row.id).trim()) throw new Error('invalid row in ' + c);
+        const id = String(row.id);
+        if (ids.has(id)) throw new Error('duplicate id in ' + c);
+        ids.add(id);
+        const value = row.data === undefined ? row : row.data;
+        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid record in ' + c);
+      }
+    }
     this.backupNow('before-restore');
     this.fill(parsed.data);
     COLS.forEach(c => { this.ver[c] += 1; });
