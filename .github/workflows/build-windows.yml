@@ -10,11 +10,14 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm audit --omit=dev --audit-level=low
+      - run: npm run build:core
       - run: npm test
       - run: npx electron-builder --win --x64 --publish never
       - name: Install, launch and reinstall the built installer
@@ -23,7 +26,7 @@ jobs:
       - name: List build output
         shell: bash
         run: ls -la release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: Kinexis-CRM-Windows
           path: release/*.exe
