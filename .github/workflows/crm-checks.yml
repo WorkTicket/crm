@@ -25,6 +25,8 @@ jobs:
         with:
           name: dependency-audit-${{ matrix.os }}
           path: dependency-audit.json
+      - name: Require no high or critical dependency vulnerabilities
+        run: npm audit --audit-level=high
       - run: npm run build:core
       - run: npm test
       - name: Validate renderer generator

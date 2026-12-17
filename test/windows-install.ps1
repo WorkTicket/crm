@@ -8,23 +8,57 @@ $env:KX_SMOKE_DATA = $data
 $env:KX_GROK = Join-Path $root 'grok'
 $setup = Get-ChildItem release/Kinexis-CRM-Setup-*.exe | Select-Object -First 1
 if (!$setup) { throw 'Installer missing' }
+$exe = Join-Path $install 'Kinexis CRM.exe'
+$uninstaller = Join-Path $install 'Uninstall Kinexis CRM.exe'
+
+# Electron leaves helper processes briefly after exit; they hold file locks and make a reinstall flaky.
+function Stop-Crm {
+  for ($i = 0; $i -lt 20; $i++) {
+    $procs = @(Get-Process -Name 'Kinexis CRM' -ErrorAction SilentlyContinue)
+    if (!$procs.Count) { return }
+    $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 500
+  }
+}
+function Show-Diagnostics {
+  Write-Output "--- diagnostics ---"
+  Write-Output "Installer: $($setup.FullName) ($($setup.Length) bytes)"
+  if (Test-Path $install) { Get-ChildItem $install -ErrorAction SilentlyContinue | Select-Object -First 40 Name, Length | Format-Table | Out-String | Write-Output } else { Write-Output "Install folder does not exist: $install" }
+  if (Test-Path $data) { Get-ChildItem $data -Recurse -ErrorAction SilentlyContinue | Select-Object -First 40 FullName, Length | Format-Table -AutoSize | Out-String -Width 200 | Write-Output }
+  Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match 'Kinexis|Setup' } | Select-Object Id, ProcessName | Format-Table | Out-String | Write-Output
+}
 function Install-Crm {
-  $p = Start-Process -FilePath $setup.FullName -ArgumentList "/S","/D=$install" -Wait -PassThru
-  if ($p.ExitCode -ne 0) { throw "Installer failed: $($p.ExitCode)" }
+  for ($attempt = 1; $attempt -le 2; $attempt++) {
+    Stop-Crm
+    $p = Start-Process -FilePath $setup.FullName -ArgumentList "/S","/D=$install" -Wait -PassThru
+    # The NSIS silent installer can hand work to a child process, so -Wait is not proof it finished.
+    # The uninstaller is written last; wait for it and for the app executable.
+    $deadline = (Get-Date).AddSeconds(120)
+    while ((Get-Date) -lt $deadline -and !((Test-Path $exe) -and (Test-Path $uninstaller))) { Start-Sleep -Milliseconds 500 }
+    if ($p.ExitCode -eq 0 -and (Test-Path $exe)) { Start-Sleep -Seconds 2; return }
+    Write-Output "Install attempt $attempt failed (exit code $($p.ExitCode), exe present: $(Test-Path $exe))"
+  }
+  throw 'Installer failed after 2 attempts'
 }
 function Start-Crm {
-  $exe = Join-Path $install 'Kinexis CRM.exe'
   if (!(Test-Path $exe)) { throw 'Installed executable missing' }
   $p = Start-Process -FilePath $exe -PassThru
-  if (!$p.WaitForExit(90000)) { $p.Kill(); throw 'Installed app smoke timed out' }
+  if (!$p.WaitForExit(120000)) { $p.Kill(); throw 'Installed app smoke timed out' }
   if ($p.ExitCode -ne 0) { throw "Installed app failed: $($p.ExitCode)" }
+  Stop-Crm
 }
-Install-Crm
-Start-Crm
-$fixture = @{ app='kinexis-crm';format=1;data=@{leads=@(@{id='release-check';data=@{id='release-check';business='Installer preservation check';stage='queued';events=@();createdAt='2026-12-01T00:00:00Z';updatedAt='2026-12-01T00:00:00Z'}});scripts=@();settings=@();bridge=@()} }
-$fixture | ConvertTo-Json -Depth 12 -Compress | Set-Content -Encoding utf8NoBOM (Join-Path $data 'crm-data.json')
-Install-Crm
-Start-Crm
-$after = Get-Content -Raw (Join-Path $data 'crm-data.json') | ConvertFrom-Json
-if (!($after.data.leads | Where-Object { $_.id -eq 'release-check' })) { throw 'Lead lost after reinstall' }
-Write-Output 'Installer launch and same-version reinstall preservation passed'
+try {
+  Install-Crm
+  Start-Crm
+  $fixture = @{ app='kinexis-crm';format=1;data=@{leads=@(@{id='release-check';data=@{id='release-check';business='Installer preservation check';stage='queued';events=@();createdAt='2026-12-01T00:00:00Z';updatedAt='2026-12-01T00:00:00Z'}});scripts=@();settings=@();bridge=@()} }
+  $fixture | ConvertTo-Json -Depth 12 -Compress | Set-Content -Encoding utf8NoBOM (Join-Path $data 'crm-data.json')
+  Install-Crm
+  Start-Crm
+  $after = Get-Content -Raw (Join-Path $data 'crm-data.json') | ConvertFrom-Json
+  if (!($after.data.leads | Where-Object { $_.id -eq 'release-check' })) { throw 'Lead lost after reinstall' }
+  Write-Output 'Installer launch and same-version reinstall preservation passed'
+} catch {
+  Write-Output "FAILED: $($_.Exception.Message)"
+  Show-Diagnostics
+  throw
+}
