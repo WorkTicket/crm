@@ -83,7 +83,9 @@ html body:has(.today-v2) #cmdGoal{visibility:hidden}
 .more-row{display:flex;justify-content:center;margin:14px 0}
 .ins-tabs{margin:0 0 12px;flex-wrap:wrap}
 .br-manual{padding:14px 18px}.br-sub{margin-top:16px;padding-top:16px;border-top:1px solid var(--line,#e3e8f2)}
-@media(max-width:560px){.mc-kpis{grid-template-columns:1fr}}
+@media(max-width:560px){.mc-kpis{grid-template-columns:1fr}
+.tabs{grid-template-columns:repeat(7,minmax(0,1fr))!important}.tabs a{font-size:10px!important;line-height:1.15;text-align:center;padding:6px 0!important}
+.panel>.stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.panel>.stats .stat-card{padding:12px}.panel>.stats .stat-card b{font-size:24px}}
 </style>
 '''
 rep('<style id="kx-today-v2">',css+'<style id="kx-today-v2">')
