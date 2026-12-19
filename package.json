@@ -6,9 +6,9 @@
   "scripts": {
     "start": "electron .",
     "build:core": "node build/build-core.mjs",
-    "test": "node test/api.test.js && node --test test/store.test.js && node --test test/opportunity.test.js && node --test test/workflow.test.js && node --test test/operations.test.js && node --test test/scale.test.js && node --test test/sales-intelligence.test.js",
+    "test": "node test/api.test.js && node --test test/store.test.js && node --test test/opportunity.test.js && node --test test/workflow.test.js && node --test test/operations.test.js && node --test test/scale.test.js && node --test test/sales-intelligence.test.js && node --test test/growth.test.js",
     "dist:win": "node build/build-core.mjs && electron-builder --win",
-    "build:renderer": "python3 build/make-renderer.py && python3 build/patch-ui.py && python3 build/patch-ui2.py && python3 build/patch-ui3.py && python3 build/patch-ui4.py && python3 build/patch-ui5.py && python3 build/patch-ui6.py && python3 build/patch-ui7.py && python3 build/patch-ui8.py && python3 build/patch-ui9.py && python3 build/patch-ui10.py && python3 build/patch-ui11.py && python3 build/patch-ui12.py && python3 build/patch-ui13.py && python3 build/patch-ui14.py && python3 build/patch-ui15.py && python3 build/patch-ui16.py && python3 build/patch-ui17.py"
+    "build:renderer": "python3 build/make-renderer.py && python3 build/patch-ui.py && python3 build/patch-ui2.py && python3 build/patch-ui3.py && python3 build/patch-ui4.py && python3 build/patch-ui5.py && python3 build/patch-ui6.py && python3 build/patch-ui7.py && python3 build/patch-ui8.py && python3 build/patch-ui9.py && python3 build/patch-ui10.py && python3 build/patch-ui11.py && python3 build/patch-ui12.py && python3 build/patch-ui13.py && python3 build/patch-ui14.py && python3 build/patch-ui15.py && python3 build/patch-ui16.py && python3 build/patch-ui17.py && python3 build/patch-ui18.py"
   },
   "keywords": [],
   "author": "Kinexis Digital",

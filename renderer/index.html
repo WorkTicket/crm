@@ -865,22 +865,37 @@ dialog.drawer .dh{padding:22px 24px 18px}
 :root[data-theme="dark"] .heat.hot{color:#ffb06a}:root[data-theme="dark"] .heat.warm{color:#f5c26b}:root[data-theme="dark"] .heat.cold{color:#8fb4ff}:root[data-theme="dark"] .fs.won b{color:#6fdc9a}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .heat.hot{color:#ffb06a}:root:not([data-theme="light"]) .heat.warm{color:#f5c26b}:root:not([data-theme="light"]) .heat.cold{color:#8fb4ff}:root:not([data-theme="light"]) .fs.won b{color:#6fdc9a}}
 </style>
+<style id="kx-growth">
+.gw-panel{display:grid;gap:14px;padding:14px}
+.gw-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.gw-row .muted{margin-top:2px;font-size:13px}
+.gw-prev{align-items:flex-start;border-top:1px solid var(--line);padding-top:12px}.gw-btns{display:flex;gap:8px;flex-wrap:wrap}
+.gw-url{margin-top:8px;width:100%;max-width:420px}
+.gw-chip{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--brand-soft);color:var(--accent);margin-left:6px;vertical-align:middle}
+.gw-chip.gw-stale,.gw-chip.gw-todo{background:var(--warn-soft);color:var(--warn)}.gw-chip.gw-viewed{background:var(--good-soft);color:var(--good)}
+.gw-play{padding:16px}.gw-steps{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.gw-steps button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;color:inherit;font:inherit}
+.gw-steps button:hover,.gw-steps button:focus-visible{border-color:var(--accent)}
+.gw-n{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.gw-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.gw-t small{color:var(--ink-2);font-size:12.5px}.gw-steps b{font-size:20px}
+.gw-backup{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:12px 16px;color:var(--ink)}
+.gw-backup p{margin:2px 0 0;font-size:13.5px}
+</style>
 <style id="kx-declutter">
 html body:has(.today-v2) #cmdGoal{visibility:hidden}
 .td-goal .ring-bg{stroke:rgba(110,130,180,.28)}.td-goal .ring-fg{stroke:#ec7112}
 .mc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 16px}
-.mc-tile{background:var(--card,#fff);border:1px solid var(--line,#e3e8f2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
-.mc-tile b{font-size:24px;line-height:1.1}.mc-tile span{font-size:12.5px;color:var(--muted,#5b6785)}.mc-tile.zero{opacity:.6}
+.mc-tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.mc-tile b{font-size:24px;line-height:1.1}.mc-tile span{font-size:12.5px;color:var(--ink-2)}.mc-tile.zero{opacity:.6}
 .mc-forecast{margin:0 0 16px;padding:16px}
 .mc-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0}
-.mc-kpis div{display:flex;flex-direction:column;gap:2px;min-width:0}.mc-kpis small{font-size:12.5px;color:var(--muted,#5b6785)}.mc-kpis b{font-size:22px}
+.mc-kpis div{display:flex;flex-direction:column;gap:2px;min-width:0}.mc-kpis small{font-size:12.5px;color:var(--ink-2)}.mc-kpis b{font-size:22px}
 .mc-fold>summary,.mc-group>summary,.br-manual>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.mc-fold>summary{font-size:13px;color:var(--muted,#5b6785);margin-top:6px}
-.mc-group{margin:0 0 10px;padding:12px 16px}.mc-group>summary b{background:var(--soft,#eef3fd);border-radius:999px;padding:2px 10px;font-size:13px}
+.mc-fold>summary{font-size:13px;color:var(--ink-2);margin-top:6px}
+.mc-group{margin:0 0 10px;padding:12px 16px}.mc-group>summary b{background:var(--brand-soft);border-radius:999px;padding:2px 10px;font-size:13px}
 .mc-rows{margin:8px 0}.mc-h{font-size:15px;margin:18px 0 10px}
 .more-row{display:flex;justify-content:center;margin:14px 0}
 .ins-tabs{margin:0 0 12px;flex-wrap:wrap}
-.br-manual{padding:14px 18px}.br-sub{margin-top:16px;padding-top:16px;border-top:1px solid var(--line,#e3e8f2)}
+.br-manual{padding:14px 18px}.br-sub{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:560px){.mc-kpis{grid-template-columns:1fr}
 .tabs{grid-template-columns:repeat(7,minmax(0,1fr))!important}.tabs a{font-size:10px!important;line-height:1.15;text-align:center;padding:6px 0!important}
 .panel>.stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.panel>.stats .stat-card{padding:12px}.panel>.stats .stat-card b{font-size:24px}}
@@ -1263,7 +1278,7 @@ function viewToday(){
   var metrics=[['now','Message now',d.ready.length,'In local business hours'],['due','Follow-ups due',d.due.length,'Scheduled tasks'],['active','Open conversations',d.active.length,'Replies, previews & calls'],['unknown','Needs timezone',d.unknown.length,'Confirm before outreach']].map(x=>'<button type="button" class="td-metric" data-act="td-filter" data-v="'+x[0]+'" aria-pressed="'+(tdState.filter===x[0])+'"><span>'+x[1]+'</span><b>'+x[2]+'</b><small>'+x[3]+'</small></button>').join('');
   var snap=pc.map(x=>'<a class="snap-row" href="#pipeline"><span>'+esc(x.s.label)+'</span><div class="snap-bar"><i style="--w:'+(x.n?Math.max(4,x.n/max*100):0)+'%;--sc:var(--st-'+x.s.id+'-fg)"></i></div><b>'+x.n+'</b></a>').join('');
   var goalProgress=r.goal?Math.min(100,Math.round(r.mrr/r.goal*100)):0;
-  return '<div class="today-v2"><header class="td-head"><div><div class="td-kicker">Sales workspace</div><h1>Today</h1><p>'+esc(date)+' · Your outreach command center</p></div><div class="head-actions"><button type="button" class="btn" data-act="import">Import</button></div></header><section class="td-hero"><div class="td-goal">'+ring+'<div><div class="td-kicker">Daily outreach goal</div><strong>'+sent+' <small>/ '+g+'</small></strong><p>'+(left?left+' messages left today':'Daily target reached')+'</p></div></div><div class="td-hero-action"><div class="td-kicker">Your next move</div><h2>'+ (d.ready.length?d.ready.length+' leads ready now':'Prepare your next outreach')+'</h2><p>'+(d.ready.length?'Contact leads while their local business window is open.':'Check follow-ups and confirm missing contact details before sending.')+'</p><div class="head-actions"><button class="btn primary" type="button" data-act="td-start" '+(d.ready.length?'':'disabled')+'>'+ic('send',16)+'Start outreach now</button><button class="btn" type="button" data-act="td-filter" data-v="next">All tasks</button></div></div></section><div class="td-metrics">'+metrics+'</div><div class="td-layout"><div id="td-queue-host">'+tdQueue(d)+'</div><aside class="td-aside"><section class="panel"><div class="panel-h"><h2>Revenue target</h2><button class="btn sm ghost" type="button" data-act="si-goal">Edit</button></div><div class="td-revenue-value">'+money(r.mrr)+'</div><p class="td-revenue-sub">'+(r.goal?'of '+money(r.goal)+' monthly goal':'Set a monthly goal')+'</p><div class="bar" aria-label="Revenue goal progress"><i style="--w:'+goalProgress+'%"></i></div><div class="td-revenue-grid"><div><strong>'+(r.perDay===null?'—':r.perDay)+'</strong><small>Messages / day</small></div><div><strong>'+(r.needed===null?'—':r.needed)+'</strong><small>Messages needed</small></div></div><a class="sub-link" href="#insights">Open revenue planner</a></section><section class="panel"><div class="panel-h"><h2>Last 7 days</h2></div><div class="week"><div><b>'+r.week.sent+'</b><span>Messages</span></div><div><b>'+r.week.replies+'</b><span>Replies</span></div><div><b>'+r.week.wins+'</b><span>Wins</span></div><div><b>'+r.previous.sent+'</b><span>Prior week</span></div></div><button type="button" class="btn sm ghost" data-act="si-report">Copy weekly report</button></section></aside></div></div>';
+  return '<div class="today-v2"><header class="td-head"><div><div class="td-kicker">Sales workspace</div><h1>Today</h1><p>'+esc(date)+' · Your outreach command center</p></div><div class="head-actions"><button type="button" class="btn" data-act="import">Import</button></div></header><section class="td-hero"><div class="td-goal">'+ring+'<div><div class="td-kicker">Daily outreach goal</div><strong>'+sent+' <small>/ '+g+'</small></strong><p>'+(left?left+' messages left today':'Daily target reached')+'</p></div></div><div class="td-hero-action"><div class="td-kicker">Your next move</div><h2>'+ (d.ready.length?d.ready.length+' leads ready now':'Prepare your next outreach')+'</h2><p>'+(d.ready.length?'Contact leads while their local business window is open.':'Check follow-ups and confirm missing contact details before sending.')+'</p><div class="head-actions"><button class="btn primary" type="button" data-act="td-start" '+(d.ready.length?'':'disabled')+'>'+ic('send',16)+'Start outreach now</button><button class="btn" type="button" data-act="td-filter" data-v="next">All tasks</button></div></div></section>'+gwBackupBanner()+gwPlaybook()+'<div class="td-metrics">'+metrics+'</div><div class="td-layout"><div id="td-queue-host">'+tdQueue(d)+'</div><aside class="td-aside"><section class="panel"><div class="panel-h"><h2>Revenue target</h2><button class="btn sm ghost" type="button" data-act="si-goal">Edit</button></div><div class="td-revenue-value">'+money(r.mrr)+'</div><p class="td-revenue-sub">'+(r.goal?'of '+money(r.goal)+' monthly goal':'Set a monthly goal')+'</p><div class="bar" aria-label="Revenue goal progress"><i style="--w:'+goalProgress+'%"></i></div><div class="td-revenue-grid"><div><strong>'+(r.perDay===null?'—':r.perDay)+'</strong><small>Messages / day</small></div><div><strong>'+(r.needed===null?'—':r.needed)+'</strong><small>Messages needed</small></div></div><a class="sub-link" href="#insights">Open revenue planner</a></section><section class="panel"><div class="panel-h"><h2>Last 7 days</h2></div><div class="week"><div><b>'+r.week.sent+'</b><span>Messages</span></div><div><b>'+r.week.replies+'</b><span>Replies</span></div><div><b>'+r.week.wins+'</b><span>Wins</span></div><div><b>'+r.previous.sent+'</b><span>Prior week</span></div></div><button type="button" class="btn sm ghost" data-act="si-report">Copy weekly report</button></section></aside></div></div>';
 }
 document.addEventListener('click',function(e){var el=e.target.closest('[data-act]');if(!el)return;var a=el.dataset.act;if(a==='td-filter'){tdState.filter=el.dataset.v;tdState.page=0;mount();var q=$('#td-queue');if(q)q.scrollIntoView({block:'nearest'});var focus=$('#td-queue [data-v="'+tdState.filter+'"]');if(focus)focus.focus({preventScroll:true});}else if(a==='td-page'){tdState.page+=Number(el.dataset.v);var host=$('#td-queue-host');if(host)host.innerHTML=tdQueue(tdData());}else if(a==='td-start'){state.om={skipped:{},ch:'all',sid:'',localOnly:true};renderOutreach();}});
 setInterval(function(){if(state.route!=='today'||!allReady()||document.querySelector('dialog[open]')||document.hidden)return;var focused=document.activeElement;if(focused&&focused.closest('.today-v2'))return;mount();},60000);
@@ -1653,6 +1668,154 @@ document.addEventListener('click',function(e){var el=e.target.closest('[data-act
   else if(a==='ins-tab'){state.insTab=el.dataset.v;refresh();}
   else if(a==='mc-more'){state.mcOpen=state.mcOpen||{};state.mcOpen[el.dataset.reason]=(Number(state.mcOpen[el.dataset.reason])||6)+10;refresh();}
 });
+/* Reply inbox, preview tracker, daily playbook, backup reminder (injected into the renderer IIFE) */
+var GW=(function(){var module={exports:{}};'use strict';
+/* Reply triage, preview tracking, daily playbook and backup reminder. Pure functions: no I/O, no clock access except the `at` argument. */
+const DAY = 86400000;
+const INTENTS = {
+  opt_out: { label: 'Opt-out', lost: 'Opted out' },
+  not_interested: { label: 'Not interested', lost: 'Not interested' },
+  not_now: { label: 'Not now', lost: null },
+  price: { label: 'Asking about price', lost: null },
+  question: { label: 'Has a question', lost: null },
+  interested: { label: 'Interested', lost: null },
+  unclear: { label: 'Unclear', lost: null },
+};
+function classifyReply(text) {
+  const t = String(text || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t) return 'unclear';
+  if (/^stop[.!\s]*$|^stop (it|now|please)\b|\bstop (texting|messaging|contacting|emailing|calling|sending|bothering)\b|\b(unsubscribe|remove me|do not contact|don'?t contact|leave me alone|report(ing)? you)\b/.test(t)) return 'opt_out';
+  if (/\b(not interested|no thanks|no thank you|don'?t need|do not need|already (have|got)|we'?re good|not looking)\b/.test(t)) return 'not_interested';
+  if (/\b(not now|maybe later|later|busy|next (month|year|quarter)|check back|reach out (again )?(in|later))\b/.test(t)) return 'not_now';
+  if (/\b(how much|price|pricing|cost|per month|monthly|fee|rates?)\b|\$\s?\d/.test(t)) return 'price';
+  if (/\?/.test(t) || /\b(what|how|who|why|when|which|where|do you|can you|is it|are you)\b/.test(t)) return 'question';
+  if (/\b(yes|yeah|yep|sure|sounds good|interested|send (it|me|over)|let'?s|ok(ay)?|go ahead|please do|tell me more|show me)\b/.test(t)) return 'interested';
+  return 'unclear';
+}
+function firstName(l) { return String(l.contact || '').trim().split(/\s+/)[0]; }
+function suggestReply(l, intent, settings) {
+  const hi = firstName(l) ? 'Hey ' + firstName(l) + '!' : 'Hey!';
+  const biz = l.business || 'your business';
+  const price = Number(settings && settings.price) || 97;
+  switch (intent) {
+    case 'interested': return hi + ' Great, I will put together a free homepage preview for ' + biz + ' and send it over. Is there anything you want me to include, like your services or your phone number?';
+    case 'price': return hi + ' The preview is free, no strings attached. If you like it, the site is $' + price + '/month and that includes hosting and updates. Want me to send the preview first?';
+    case 'question': return hi + ' Happy to answer. Short version: I build simple, fast websites for local businesses, and I make a free homepage preview first so you can see it before deciding anything. What would you like to know?';
+    case 'not_now': return hi + ' No problem at all. I will check back in a few weeks. If anything changes before then, just message me.';
+    case 'not_interested': return hi + ' Understood, thanks for letting me know. I will not message you again. Best of luck with ' + biz + '!';
+    case 'opt_out': return '';
+    default: return hi + ' Thanks for getting back to me. Would a free homepage preview for ' + biz + ' be useful?';
+  }
+}
+function replyPlan(l, intent) {
+  const p = INTENTS[intent] || INTENTS.unclear;
+  if (intent === 'opt_out' || intent === 'not_interested') return { stage: 'lost', reason: p.lost, followUpDays: null, note: intent === 'opt_out' ? 'Marked lost and do-not-contact. Do not reply.' : 'Marked lost and do-not-contact.' };
+  if (intent === 'not_now') return { stage: l.stage, reason: null, followUpDays: 21, note: 'Follow-up scheduled in 3 weeks.' };
+  return { stage: ['queued', 'contacted'].includes(l.stage) ? 'replied' : l.stage, reason: null, followUpDays: 1, note: 'Answer within a day while they are engaged.' };
+}
+/* The latest reply has no message sent after it. */
+function awaitingAnswer(l) {
+  if (!l || l.doNotContact || ['won', 'lost', 'queued'].includes(l.stage)) return false;
+  const ev = l.events || [];
+  let lastReply = -1, lastSent = -1;
+  ev.forEach((e, i) => { if (e.type === 'reply') lastReply = i; if (e.type === 'sent') lastSent = i; });
+  return lastReply > lastSent;
+}
+function previewStatus(l, at) {
+  if (!l || l.example || ['won', 'lost'].includes(l.stage) || (['queued', 'contacted'].includes(l.stage) && !l.previewAt)) return null;
+  if (!l.previewAt) return l.stage === 'replied' ? { state: 'todo', label: 'Preview not sent', nudge: 'Build and send the preview.' } : null;
+  const days = Math.floor((at - Date.parse(l.previewAt)) / DAY);
+  if (l.previewViewedAt) return { state: 'viewed', label: 'Viewed', days, nudge: days >= 3 ? 'Viewed but quiet. Ask what they thought.' : 'Viewed. Give them a day to respond.' };
+  if (days >= 2) return { state: 'stale', label: 'Sent ' + days + ' days ago', days, nudge: 'Not viewed yet. Nudge them to open the link.' };
+  return { state: 'sent', label: 'Sent ' + (days <= 0 ? 'today' : days + ' day' + (days > 1 ? 's' : '') + ' ago'), days, nudge: 'Wait one more day before nudging.' };
+}
+function previewNudge(l, st) {
+  const hi = firstName(l) ? 'Hey ' + firstName(l) + '!' : 'Hey!';
+  const link = l.previewUrl ? ' ' + l.previewUrl : '';
+  if (st && st.state === 'viewed') return hi + ' I saw you had a chance to look at the preview for ' + l.business + '. What did you think? Happy to change anything.';
+  return hi + ' Just making sure the homepage preview for ' + l.business + ' reached you.' + link + ' It takes about a minute to look through. Let me know what you think!';
+}
+/* Ordered plan for the day. `next` is SalesIntelligence.next. */
+function playbook(leads, settings, at, next) {
+  const real = leads.filter(l => !l.example && !l.doNotContact);
+  const replies = real.filter(awaitingAnswer);
+  const previews = real.filter(l => !awaitingAnswer(l)).filter(l => { const s = previewStatus(l, at); return s && (s.state === 'stale' || (s.state === 'viewed' && s.days >= 3) || s.state === 'todo'); });
+  const ids = new Set([...replies, ...previews].map(l => l.id));
+  const acts = real.filter(l => !ids.has(l.id)).map(l => ({ l, n: next(l, settings, at) })).filter(x => x.n && x.n.message);
+  const followUps = acts.filter(x => x.l.stage === 'contacted');
+  const firsts = acts.filter(x => x.l.stage === 'queued');
+  const goal = Math.max(1, Number(settings.goal) || 30);
+  const steps = [
+    { id: 'replies', title: 'Answer replies', count: replies.length, minutes: replies.length * 2, why: 'Warm leads go cold fast. Reply first.', filter: 'active' },
+    { id: 'previews', title: 'Chase previews', count: previews.length, minutes: previews.length * 2, why: 'A sent preview is the closest thing to a sale.', filter: 'active' },
+    { id: 'followups', title: 'Send follow-ups', count: followUps.length, minutes: followUps.length, why: 'Most replies come after the second message.', filter: 'due' },
+    { id: 'first', title: 'First messages', count: firsts.length, minutes: firsts.length, why: 'Fill the day up to your goal of ' + goal + '.', filter: 'now' },
+  ].filter(s => s.count > 0);
+  return { steps, total: steps.reduce((n, s) => n + s.count, 0), minutes: steps.reduce((n, s) => n + s.minutes, 0), replies, previews };
+}
+function backupDue(settings, at, leadCount) {
+  if (!leadCount) return false;
+  const last = Date.parse(settings && settings.lastBackupAt);
+  return !Number.isFinite(last) || at - last >= 7 * DAY;
+}
+module.exports = { INTENTS, classifyReply, suggestReply, replyPlan, awaitingAnswer, previewStatus, previewNudge, playbook, backupDue };
+;return module.exports;})();
+function gwSnip(t){t=String(t||'').replace(/\s+/g,' ').trim();return t.length>240?t.slice(0,237)+'...':t;}
+function gwPanel(l){
+  var closed=l.stage==='won'||l.stage==='lost';if(closed||l.example)return '';
+  var id=esc(l.id),aw=GW.awaitingAnswer(l),ps=GW.previewStatus(l,Date.now()),h='';
+  if(l.stage!=='queued'){
+    h+='<div class="gw-row"><div><strong>Replies</strong><div class="muted">'+(aw?'Their last reply is waiting for your answer.':(l.lastReply?'Last reply: '+esc(GW.INTENTS[l.lastReply.intent]?GW.INTENTS[l.lastReply.intent].label:'')+' · '+esc(fmtDay(l.lastReply.at)):'No replies logged yet.'))+'</div></div><button class="btn sm'+(aw?' primary':'')+'" type="button" data-act="gw-reply" data-id="'+id+'">'+(aw?'Answer reply':'Log a reply')+'</button></div>';
+  }
+  if(['replied','preview','call'].indexOf(l.stage)>=0){
+    h+='<div class="gw-row gw-prev"><div style="flex:1;min-width:0"><strong>Homepage preview</strong> '+(ps?'<span class="gw-chip gw-'+ps.state+'">'+esc(ps.label)+'</span>':'')+'<div class="muted">'+(ps?esc(ps.nudge):'Add the link, then mark it sent.')+'</div><input class="in gw-url" id="gw-purl-'+id+'" type="url" placeholder="Preview link (optional)" value="'+esc(l.previewUrl||'')+'" aria-label="Preview link"></div><div class="gw-btns">'+(l.previewAt?'':'<button class="btn sm primary" type="button" data-act="gw-psent" data-id="'+id+'">Mark sent</button>')+(l.previewAt&&!l.previewViewedAt?'<button class="btn sm" type="button" data-act="gw-pview" data-id="'+id+'">They viewed it</button>':'')+(l.previewAt?'<button class="btn sm" type="button" data-act="gw-pnudge" data-id="'+id+'">Copy nudge</button>':'')+'</div></div>';
+  }
+  return h?'<section class="panel gw-panel">'+h+'</section>':'';
+}
+function gwReplyDialog(id){
+  var l=state.leads.get(id);if(!l)return;
+  var user=false,edited=false;
+  var html='<form><div class="dh"><h2>Reply from '+esc(l.business)+'</h2></div><div class="db"><div class="field"><label for="gw-text">What did they say?</label><textarea id="gw-text" name="text" rows="4" class="in" placeholder="Paste their message here" maxlength="2000"></textarea></div><div class="field"><label for="gw-intent">What it means</label><select id="gw-intent" name="intent">'+Object.keys(GW.INTENTS).map(function(k){return '<option value="'+k+'">'+esc(GW.INTENTS[k].label)+'</option>';}).join('')+'</select><p class="muted" id="gw-plan" style="margin-top:6px"></p></div><div class="field"><label for="gw-sug">Suggested answer</label><textarea id="gw-sug" rows="4" class="in" maxlength="1000"></textarea><div class="head-actions" style="margin-top:6px"><button class="btn sm" type="button" id="gw-copy">Copy answer</button></div></div></div><div class="df"><button class="btn" type="button" data-act="close-dlg">Cancel</button><button class="btn primary" type="submit">Save reply</button></div></form>';
+  var p=topDialog(html),d=$('#dlgTop'),T=d.querySelector('#gw-text'),I=d.querySelector('#gw-intent'),S=d.querySelector('#gw-sug'),P=d.querySelector('#gw-plan');
+  function sync(){var pl=GW.replyPlan(l,I.value);P.textContent=pl.note;if(!edited||I.value==='opt_out')S.value=GW.suggestReply(l,I.value,state.settings);S.disabled=I.value==='opt_out';}
+  T.addEventListener('input',function(){if(!user){I.value=GW.classifyReply(T.value);}sync();});
+  I.addEventListener('change',function(){user=true;edited=false;sync();});S.addEventListener('input',function(){edited=true;});
+  d.querySelector('#gw-copy').addEventListener('click',function(){if(S.value)copyText(S.value,'Answer copied');});
+  I.value='unclear';sync();setTimeout(function(){T.focus();},30);
+  p.then(function(fd){
+    if(!fd)return;var intent=String(fd.get('intent')||'unclear'),text=gwSnip(fd.get('text'));if(!GW.INTENTS[intent])intent='unclear';
+    act(id,function(x){
+      var plan=GW.replyPlan(x,intent);applyReply(x);
+      x.lastReply={text:text,intent:intent,at:nowISO()};
+      var last=x.events[x.events.length-1];last.text='They replied ('+GW.INTENTS[intent].label.toLowerCase()+')'+(text?': '+text:'');
+      if(plan.stage==='lost')setStage(x,'lost',{reason:plan.reason});
+      else if(plan.followUpDays)x.nextFollowUp=addDays(plan.followUpDays);
+      return x;
+    },l.business+' reply saved');
+  });
+}
+function gwBackedUp(){state.settings.lastBackupAt=nowISO();persist('settings/main',state.settings);}
+function gwBackupBanner(){
+  var n=state.leads.size;if(!GW.backupDue(state.settings,Date.now(),n))return '';
+  try{if(sessionStorage.getItem('kx.nobackup')==='1')return '';}catch(e){}
+  return '<section class="gw-backup" role="status"><div><strong>Back up your leads</strong><p>'+(state.settings.lastBackupAt?'Your last backup was '+fmtDay(state.settings.lastBackupAt)+'.':'You have not made a backup yet.')+' It takes a second and protects '+n+' leads.</p></div><div class="head-actions"><button class="btn primary" type="button" data-act="gw-backup">Back up now</button><button class="btn ghost" type="button" data-act="gw-nobackup">Later</button></div></section>';
+}
+function gwPlaybook(){
+  var pb=GW.playbook(allLeads(),state.settings,Date.now(),SI.next);
+  if(!pb.steps.length)return '<section class="panel gw-play"><div class="panel-h"><h2>Daily playbook</h2></div><p class="muted">Nothing is waiting. Add leads or check back after your follow-up dates.</p></section>';
+  return '<section class="panel gw-play"><div class="panel-h"><h2>Daily playbook</h2><span class="sub">'+pb.total+' tasks · about '+Math.max(1,pb.minutes)+' min</span></div><ol class="gw-steps">'+pb.steps.map(function(s,i){return '<li><button type="button" data-act="gw-step" data-v="'+s.filter+'" data-step="'+s.id+'"><span class="gw-n">'+(i+1)+'</span><span class="gw-t"><strong>'+esc(s.title)+'</strong><small>'+esc(s.why)+'</small></span><b>'+s.count+'</b></button></li>';}).join('')+'</ol></section>';
+}
+function gwLink(id){var i=$('#gw-purl-'+id),u=i?String(i.value||'').trim():'';if(u&&!/^https?:\/\//i.test(u)){toast('Preview link must start with http:// or https://');return false;}return u;}
+document.addEventListener('click',function(e){var el=e.target.closest('[data-act]');if(!el)return;var a=el.dataset.act,id=el.dataset.id;
+  if(a==='gw-reply')gwReplyDialog(id);
+  else if(a==='gw-psent'){var u=gwLink(id);if(u===false)return;act(id,function(x){if(u)x.previewUrl=u.slice(0,500);setStage(x,'preview');x.previewViewedAt=null;x.nextFollowUp=addDays(2);return x;},'Preview marked sent');}
+  else if(a==='gw-pview'){var u2=gwLink(id);if(u2===false)return;act(id,function(x){if(u2)x.previewUrl=u2.slice(0,500);x.previewViewedAt=nowISO();ev(x,'preview-view','They viewed the preview');x.nextFollowUp=addDays(1);return x;},'Marked as viewed');}
+  else if(a==='gw-pnudge'){var l=state.leads.get(id),u3=gwLink(id);if(u3===false||!l)return;if(u3&&u3!==l.previewUrl){l=clone(l);l.previewUrl=u3.slice(0,500);saveLead(l,{drawer:false});}copyText(GW.previewNudge(l,GW.previewStatus(l,Date.now())),'Nudge copied');}
+  else if(a==='gw-backup'){window.kxFetch('POST','/api/desktop/backup-now').then(function(r){gwBackedUp();toast('Backup saved: '+r.file);refresh();},function(){toast('Backup failed.');});}
+  else if(a==='gw-nobackup'){try{sessionStorage.setItem('kx.nobackup','1');}catch(x){}refresh();}
+  else if(a==='gw-step'){tdState.filter=el.dataset.v;tdState.page=0;mount();var q=$('#td-queue');if(q&&q.scrollIntoView)q.scrollIntoView({block:'start'});}
+});
+
 var VIEWS={today:viewToday,pipeline:viewPipeline,leads:viewLeads,insights:viewInsights,scripts:viewScripts,bridge:viewBridge,mission:viewMission};
 function allReady(){return state.ready.leads&&state.ready.scripts&&state.ready.settings;}
 function bannerKey(){return [state.offline,state.slow&&!allReady(),state.error,hasExamples()].join('|');}
@@ -1760,7 +1923,7 @@ function renderDrawer(){
   var fb=fbHref(l)?esc(fbHref(l).replace(/^https:\/\/(www\.)?/,'')):'—';
   d.innerHTML=`<div class="dh"><div class="ttl">${avatar(l,44)}<div style="min-width:0"><h2>${esc(l.business)}</h2><p class="muted" style="margin-top:2px">${esc([l.contact,loc(l)].filter(Boolean).join(' · ')||'No details yet')}</p></div></div><button class="iconbtn" type="button" data-act="close-dlg" aria-label="Close">${ic('x',20)}</button></div>
   <div class="db">
-    ${leadWorkspace(l)}<section class="panel">${siClock(l)}${(()=>{var n=SI.next(l,state.settings);return n?`<p><strong>${esc(n.action)}</strong> · ${esc(n.reason)}</p>${n.message?`<button class="btn sm" type="button" data-act="si-draft" data-id="${esc(l.id)}">Edit follow-up draft</button>`:""}`:"";})()}</section>
+    ${leadWorkspace(l)}${gwPanel(l)}<section class="panel">${siClock(l)}${(()=>{var n=SI.next(l,state.settings);return n?`<p><strong>${esc(n.action)}</strong> · ${esc(n.reason)}</p>${n.message?`<button class="btn sm" type="button" data-act="si-draft" data-id="${esc(l.id)}">Edit follow-up draft</button>`:""}`:"";})()}</section>
     <div><p class="lbl" style="margin-bottom:6px">Stage</p><div class="stagebar">${STAGES.concat([{id:'lost',label:'Lost'}]).map(function(s){var on=l.stage===s.id;return `<button type="button" data-act="stage" data-id="${esc(l.id)}" data-stage="${s.id}" aria-pressed="${on}" class="${on?'st-'+s.id:''}">${esc(s.label)}</button>`;}).join('')}</div></div>
     <div class="head-actions"><button class="btn primary" type="button" data-act="send" data-id="${esc(l.id)}">${ic('send',16)}Log message sent</button><button class="btn" type="button" data-act="reply" data-id="${esc(l.id)}">${ic('reply',16)}They replied</button>${sc?`<button class="btn" type="button" data-act="copy-script" data-id="${esc(l.id)}">${ic('copy',16)}Copy script</button>`:''}${fbBtn(l,'head')}<button class="btn" type="button" data-act="edit-lead" data-id="${esc(l.id)}">${ic('edit',16)}Edit</button></div>
     ${closed?'':`<div><label class="lbl" for="dFollow">Next follow-up ${l.nextFollowUp?dueChip(l):''}</label><div class="snooze" style="margin-top:6px"><input type="date" id="dFollow" data-field="nextFollowUp" data-id="${esc(l.id)}" value="${toInput(l.nextFollowUp)}"><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="1">+1 day</button><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="3">+3 days</button><button class="btn sm" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="7">+7 days</button><button class="btn sm ghost" type="button" data-act="snooze" data-id="${esc(l.id)}" data-days="0">Clear</button></div></div>`}
@@ -2327,7 +2490,7 @@ document.addEventListener('click',function(e){
   else if(a==='open-path'){if(window.desktop)window.desktop.openPath(el.dataset.path);}
   else if(a==='restart'){if(window.desktop)window.desktop.restart();}
   else if(a==='remote-save'){var rm=$('#kx-remote'),pu=$('#kx-public');window.kxFetch('POST','/api/desktop/config',{allowRemote:!!(rm&&rm.checked),publicUrl:pu?pu.value.trim():''}).then(function(r){if(r.restartNeeded)state.needRestart=true;loadConnect();toast(r.restartNeeded?'Saved. Restart the app to apply.':'Saved');},function(){toast('Could not save. Check the address.');});}
-  else if(a==='backup-now'){window.kxFetch('POST','/api/desktop/backup-now').then(function(r){toast('Backup saved: '+r.file);},function(){toast('Backup failed.');});}
+  else if(a==='backup-now'){window.kxFetch('POST','/api/desktop/backup-now').then(function(r){gwBackedUp();toast('Backup saved: '+r.file);},function(){toast('Backup failed.');});}
   else if(a==='open-data'){window.kxFetch('GET','/api/desktop/info').then(function(i){if(window.desktop)window.desktop.openPath(i.dataDir);});}
   else if(a==='undo'){var u=state.undo;state.undo=null;tEl.classList.remove('on');if(u)u();}
 });
